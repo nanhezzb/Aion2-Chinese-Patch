@@ -1,8 +1,8 @@
 {
     "cloud_bulletin": {
-        "latest_bulletin_version": "1.2.18.0",
-        "changelog": "** 更新公告 ** 现已支持11月25日版本，国际服汉化补丁文件制作 @吃素的佩奇。",
-        "release_timestamp": 1795702200
+        "latest_bulletin_version": "1.2.19.0",
+        "changelog": "** 更新公告 ** 现已支持12月5日版本，国际服汉化补丁文件制作 @吃素的佩奇。",
+        "release_timestamp": 1796253895
     },
     "servers_config": [
         {
@@ -16,128 +16,12 @@
             "purple_url": "--game-id A2_WW_L_GA_PURPLE",
             "patch_branches": [
                 {
-                    "id": 100,
-                    "target_language": "en-US",
-                    "source": "英文 -> 简体中文 - 支持11月25日版本",
-                    "latest_patch_version": "1.0.0.1",
-                    "changelog": "",
-                    "release_timestamp": 1795702200,
-                    "actions": [
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
-                        },
-                        {
-                            "type": "add",
-                            "filename": "7477376a95ee7feb7874df37ccd5b075.locres",
-                            "remote_filename": "patches/7477376a95ee7feb7874df37ccd5b075.locres",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres",
-                            "file_md5": "7477376a95ee7feb7874df37ccd5b075",
-                            "file_size": 16097370
-                        },
-                        {
-                            "type": "add",
-                            "filename": "7477376a95ee7feb7874df37ccd5b075.locres",
-                            "remote_filename": "patches/7477376a95ee7feb7874df37ccd5b075.locres",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres",
-                            "file_md5": "7477376a95ee7feb7874df37ccd5b075",
-                            "file_size": 16097370
-                        }
-                    ]
-                },
-                {
-                    "id": 101,
-                    "target_language": "en-US",
-                    "source": "英文 -> 繁體中文 - 支持11月25日版本",
-                    "latest_patch_version": "1.0.0.1",
-                    "changelog": "",
-                    "release_timestamp": 1795702200,
-                    "actions": [
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
-                        },
-                        {
-                            "type": "add",
-                            "filename": "c09dab7bf2ae9394ac79d59583636249.locres",
-                            "remote_filename": "patches/c09dab7bf2ae9394ac79d59583636249.locres",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres",
-                            "file_md5": "c09dab7bf2ae9394ac79d59583636249",
-                            "file_size": 16097486
-                        },
-                        {
-                            "type": "add",
-                            "filename": "c09dab7bf2ae9394ac79d59583636249.locres",
-                            "remote_filename": "patches/c09dab7bf2ae9394ac79d59583636249.locres",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres",
-                            "file_md5": "c09dab7bf2ae9394ac79d59583636249",
-                            "file_size": 16097486
-                        }
-                    ]
-                },
-                {
                     "id": 110,
                     "target_language": "ja-JP",
-                    "source": "日语 -> 简体中文 - 支持11月25日版本",
-                    "latest_patch_version": "1.0.0.1",
+                    "source": "日语 -> 简体中文 - 支持12月5日版本",
+                    "latest_patch_version": "1.0.0.2",
                     "changelog": "",
-                    "release_timestamp": 1795702200,
+                    "release_timestamp": 1796253895,
                     "actions": [
                         {
                             "type": "remove",
@@ -172,30 +56,30 @@
                             "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
                         },
                         {
-                            "type": "add",
-                            "filename": "cb3501cd273d95577728813608ecd751.locres",
-                            "remote_filename": "patches/cb3501cd273d95577728813608ecd751.locres",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres",
-                            "file_md5": "cb3501cd273d95577728813608ecd751",
-                            "file_size": 16097370
+                            "type": "replace",
+                            "filename": "de888e5f5b5da7f3b7ec330ab6a49882.pak",
+                            "remote_filename": "patches/de888e5f5b5da7f3b7ec330ab6a49882.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
+                            "file_md5": "de888e5f5b5da7f3b7ec330ab6a49882",
+                            "file_size": 34316454
                         },
                         {
-                            "type": "add",
-                            "filename": "cb3501cd273d95577728813608ecd751.locres",
-                            "remote_filename": "patches/cb3501cd273d95577728813608ecd751.locres",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres",
-                            "file_md5": "cb3501cd273d95577728813608ecd751",
-                            "file_size": 16097370
+                            "type": "replace",
+                            "filename": "72a99d59826fef1ecdbacc9b1fc793bf.pak",
+                            "remote_filename": "patches/72a99d59826fef1ecdbacc9b1fc793bf.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
+                            "file_md5": "72a99d59826fef1ecdbacc9b1fc793bf",
+                            "file_size": 3840310
                         }
                     ]
                 },
                 {
                     "id": 111,
                     "target_language": "ja-JP",
-                    "source": "日语 -> 繁體中文 - 支持11月25日版本",
-                    "latest_patch_version": "1.0.0.1",
+                    "source": "日语 -> 繁體中文 - 支持12月5日版本",
+                    "latest_patch_version": "1.0.0.2",
                     "changelog": "",
-                    "release_timestamp": 1795702200,
+                    "release_timestamp": 1796253895,
                     "actions": [
                         {
                             "type": "remove",
@@ -230,20 +114,20 @@
                             "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
                         },
                         {
-                            "type": "add",
-                            "filename": "d1b3b6ef3c7a62ceb010ae0d785faca8.locres",
-                            "remote_filename": "patches/d1b3b6ef3c7a62ceb010ae0d785faca8.locres",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres",
-                            "file_md5": "d1b3b6ef3c7a62ceb010ae0d785faca8",
-                            "file_size": 16097486
+                            "type": "replace",
+                            "filename": "de888e5f5b5da7f3b7ec330ab6a49882.pak",
+                            "remote_filename": "patches/de888e5f5b5da7f3b7ec330ab6a49882.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
+                            "file_md5": "de888e5f5b5da7f3b7ec330ab6a49882",
+                            "file_size": 34316454
                         },
                         {
-                            "type": "add",
-                            "filename": "d1b3b6ef3c7a62ceb010ae0d785faca8.locres",
-                            "remote_filename": "patches/d1b3b6ef3c7a62ceb010ae0d785faca8.locres",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres",
-                            "file_md5": "d1b3b6ef3c7a62ceb010ae0d785faca8",
-                            "file_size": 16097486
+                            "type": "replace",
+                            "filename": "70029b2b4bf4fa72b40d7bdeee55ff6a.pak",
+                            "remote_filename": "patches/70029b2b4bf4fa72b40d7bdeee55ff6a.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
+                            "file_md5": "70029b2b4bf4fa72b40d7bdeee55ff6a",
+                            "file_size": 3840310
                         }
                     ]
                 }
