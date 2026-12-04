@@ -27,6 +27,10 @@
                             "type": "remove",
                             "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
                         },
+                         {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\ja-JP\\L10NString.dat"
+                        },
                         {
                             "type": "remove",
                             "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
@@ -85,6 +89,10 @@
                             "type": "remove",
                             "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
                         },
+                         {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\ja-JP\\L10NString.dat"
+                        },
                         {
                             "type": "remove",
                             "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
@@ -138,6 +146,10 @@
                         {
                             "type": "remove",
                             "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\ja-JP\\L10NString.dat"
                         },
                         {
                             "type": "remove",
