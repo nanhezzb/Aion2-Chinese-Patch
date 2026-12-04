@@ -1,8 +1,8 @@
 {
     "cloud_bulletin": {
-        "latest_bulletin_version": "1.2.19.0",
-        "changelog": "** 更新公告 ** 现已支持12月2日版本，国际服汉化补丁文件制作 @吃素的佩奇。",
-        "release_timestamp": 1796253895
+        "latest_bulletin_version": "1.2.20.0",
+        "changelog": "** 更新公告 ** 重启游戏后出现“文件出现问题，无法正常后动游戏。请更新游戏后重新运行。”错误提示，请撤销汉化或修复环境。",
+        "release_timestamp": 1796351560
     },
     "servers_config": [
         {
