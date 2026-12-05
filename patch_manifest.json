@@ -107,19 +107,11 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "pakchunk0-Windows.pak",
-                            "remote_filename": "http://a2ww.ncupdate.com/A2_WW_L_GA_PURPLE/39/Patch/Aion2/Content/Paks/pakchunk0-Windows.pak.zip.39",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "5cd9835be9b8c2caf6594f054aad6c0b",
-                            "file_size": 34316454
-                        },
-                        {
-                            "type": "replace",
-                            "filename": "pakchunk503000-Windows_0_P.pak",
+                            "filename": "5b351cea72144d33613c1c079de700e6.pak",
                             "remote_filename": "http://a2ww.ncupdate.com/A2_WW_L_GA_PURPLE/39/Patch/Aion2/Content/Paks/L10N/Text/ja-JP/pakchunk503000-Windows_0_P.pak.zip.39",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "fbde7edce4ee5a3a03f4e051e289fcf2",
-                            "file_size": 3840310
+                            "file_md5": "5b351cea72144d33613c1c079de700e6",
+                            "file_size": 3840322
                         }
                     ]
                 }
@@ -224,14 +216,6 @@
                         {
                             "type": "remove",
                             "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
-                        },
-                        {
-                            "type": "replace",
-                            "filename": "pakchunk0-Windows.pak",
-                            "remote_filename": "http://a2ww.ncupdate.com/A2_WW_L_GA_PURPLE/39/Patch/Aion2/Content/Paks/pakchunk0-Windows.pak.zip.39",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "5cd9835be9b8c2caf6594f054aad6c0b",
-                            "file_size": 34316454
                         },
                         {
                             "type": "replace",
