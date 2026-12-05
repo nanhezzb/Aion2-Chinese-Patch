@@ -1,7 +1,7 @@
 {
     "cloud_bulletin": {
         "latest_bulletin_version": "1.2.21.0",
-        "changelog": "** 更新公告 ** 发布了台湾省玩家制作的汉化补丁文件，日语 -> 繁體中文 - 已支持12月2日版本。",
+        "changelog": "** 更新公告 ** 发布了台湾省玩家制作的汉化补丁文件，选择：日语 -> 繁體中文 - 已支持12月2日版本 进行汉化，其他版本暂不支持。",
         "release_timestamp": 1796457600
     },
     "servers_config": [
