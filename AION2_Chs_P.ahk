@@ -8,7 +8,7 @@
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
 ;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.1.3.0
+;@Ahk2Exe-SetVersion 2.1.6.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
@@ -67,8 +67,8 @@ UniqueInstance.Ensure(Map(
 
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 一键汉化工具"
-global g_CurrentAppVersion := "2.1.3.0"
-global g_CurrentAppVersionString := "2.1.3"
+global g_CurrentAppVersion := "2.1.6.0"
+global g_CurrentAppVersionString := "2.1.6"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 
 global g_ConfigFile := "config.ini"
@@ -952,7 +952,7 @@ BrowseFolder(*) {
 UpdateServerNoticeText() {
     global g_CurrentServer, TextExplain
     ServerName := g_CurrentServer["name"]
-    RuleText := "1. 选择 AION2 " . ServerName . "的安装目录，" . ((g_CurrentServer["id"] == 102) ? "例如 D:\Games\AION2_TW。" : "例如 D:\Games\AION2。")
+    RuleText := "1. 选择 AION2 " . ServerName . " 的安装目录，" . ((g_CurrentServer["id"] == 102) ? "例如 D:\Games\AION2_TW。" : "例如 D:\Games\AION2。")
     TextExplain.Value := RuleText .
         "`r`n2. 汉化后游戏内切换一下语言，选择" . ((g_CurrentServer["id"] == 102) ? "“繁体中文”" : "对应的语言") . "使汉化文件生效。" .
         "`r`n3. 如发生异常问题，使用“撤销汉化”功能，或在 PURPLE · Steam 修复文件。" .
@@ -2610,17 +2610,48 @@ SelectFastestMirrorNode() {
     return g_BestDownloadPrefix
 }
 
+; ==============================================================================
+; 统一下载地址解析（补丁/修复共用）
+; 完整 URL（含 ://）→ 原样返回，直连下载，不走代理、不拼接仓库前缀
+; 相对路径 → 拼接 [镜像前缀/]仓库前缀；尚未测速时先测速，测速全挂则降级直连仓库
+; ==============================================================================
+ResolveRemoteDownloadUrl(RemoteFileUrl, FileAction := "") {
+    global g_BestDownloadPrefix, g_CleanPreUrl, g_BestLatency
+
+    CleanUrl := StrReplace(SafeString(RemoteFileUrl), "\", "/")
+
+    ; 优先使用归一化时写入的 is_remote_url 标记，正则兜底兼容旧缓存 manifest
+    IsDirectUrl := false
+    if (IsObject(FileAction) && Type(FileAction) == "Map" && FileAction.Has("is_remote_url"))
+        IsDirectUrl := FileAction["is_remote_url"] ? true : false
+    if (!IsDirectUrl)
+        IsDirectUrl := InStr(CleanUrl, "://") ? true : false
+
+    ; 完整 URL：直连
+    if (IsDirectUrl)
+        return CleanUrl
+
+    ; 相对路径：确保镜像测速可用；全挂则降级直连（不中断下载流程）
+    if (g_BestLatency >= 99999) {
+        try {
+            SelectFastestMirrorNode()
+        } catch {
+            g_BestDownloadPrefix := ""
+            g_BestLatency := 0
+        }
+    }
+
+    CleanUrl := LTrim(CleanUrl, "/")
+    return (g_BestDownloadPrefix != "")
+        ? g_BestDownloadPrefix . "/" . g_CleanPreUrl . "/" . CleanUrl
+    : g_CleanPreUrl . "/" . CleanUrl
+}
+
 DownloadPatchFileAsync(RemoteFileUrl, DestPath, FileAction) {
-    global g_BestDownloadPrefix, g_BestLatency, g_CleanPreUrl, MainStatusBar
-
-    CleanRemotePath := StrReplace(RemoteFileUrl, "\", "/")
-    CleanRemotePath := RegExReplace(CleanRemotePath, "i)^https?://", "")
-    CleanRemotePath := LTrim(CleanRemotePath, "/")
-
-    TargetUrl := (g_BestDownloadPrefix != "") ? g_BestDownloadPrefix . "/" . g_CleanPreUrl . "/" . CleanRemotePath : g_CleanPreUrl . "/" . CleanRemotePath
-
+    global MainStatusBar, g_BestDownloadPrefix, g_BestLatency
+    TargetUrl := ResolveRemoteDownloadUrl(RemoteFileUrl, FileAction)
+    NodeText := (g_BestDownloadPrefix != "") ? Format("节点: {}ms", g_BestLatency) : "直连"
     TotalBytes := SafeNumber(FileAction["file_size"], 0)
-
     SplitPath(DestPath, , &ParentDir)
     if (ParentDir != "" && !DirExist(ParentDir))
         try DirCreate(ParentDir)
@@ -2630,11 +2661,9 @@ DownloadPatchFileAsync(RemoteFileUrl, DestPath, FileAction) {
             return false
         }
     }
-
     isDone := false
     hasError := false
     errMsg := ""
-
     OnFinishedCallback(result) {
         if (result is OSError || result is Error) {
             hasError := true
@@ -2642,35 +2671,28 @@ DownloadPatchFileAsync(RemoteFileUrl, DestPath, FileAction) {
         }
         isDone := true
     }
-
     OnProgressCallback(downloaded, total) {
         if (total > 0 && TotalBytes <= 0)
             TotalBytes := total
-
         CurrentSizeStr := FormatFileSize(downloaded)
         TotalStr := (TotalBytes > 0) ? FormatFileSize(TotalBytes) : "未知大小"
-
-        StatusText := Format("`t正在下载补丁文件：{} [{} / {}] (节点: {}ms)", FileAction["filename"], CurrentSizeStr, TotalStr, g_BestLatency)
+        StatusText := Format("`t正在下载补丁文件：{} [{} / {}] ({})", FileAction["filename"], CurrentSizeStr, TotalStr, NodeText)
         SetStatusBarText()
         MainStatusBar.SetText(StatusText)
     }
-
     SetStatusBarText()
-    MainStatusBar.SetText(Format("`t开始下载补丁文件：{} (节点: {}ms)", FileAction["filename"], g_BestLatency))
-
+    MainStatusBar.SetText(Format("`t开始下载补丁文件：{} ({})", FileAction["filename"], NodeText))
     try {
         req := DownloadAsync(TargetUrl, DestPath, OnFinishedCallback, OnProgressCallback)
-    } catch {
+    }
+    catch {
         return false
     }
-
     while (!isDone) {
         Sleep(50)
     }
-
     if (hasError || !FileExist(DestPath) || FileGetSize(DestPath) == 0)
         return false
-
     return true
 }
 
@@ -3148,11 +3170,9 @@ NormalizeServerConfig(ServersArray) {
     SafeList := []
     if (Type(ServersArray) != "Array")
         return SafeList
-
     for Srv in ServersArray {
         if (Type(Srv) != "Map")
             continue
-
         SafeSrv := Map(
             "id", SafeNumber(SafeGet(Srv, "id", 1), 1),
             "name", SafeString(SafeGet(Srv, "name", "未知服务器"), "未知服务器"),
@@ -3165,7 +3185,6 @@ NormalizeServerConfig(ServersArray) {
             "patch_branches", [],
             "repair_config", []
         )
-
         Branches := SafeGet(Srv, "patch_branches", [])
         if (Type(Branches) == "Array") {
             for Br in Branches {
@@ -3185,22 +3204,22 @@ NormalizeServerConfig(ServersArray) {
                     for Act in Actions {
                         if (Type(Act) != "Map")
                             continue
-
                         RemoteFile := SafeString(SafeGet(Act, "remote_filename", ""))
                         SplitPath(RemoteFile, &ExtractedName)
                         FileNameVal := SafeString(SafeGet(Act, "filename", ""))
                         if (FileNameVal == "")
                             FileNameVal := ExtractedName
-
+                        ; 完整 URL 直连；相对路径按仓库资源处理（防呆剥离误写协议头）
+                        IsRemoteUrl := InStr(RemoteFile, "://") ? true : false
                         CleanRemoteUrl := StrReplace(RemoteFile, "\", "/")
-                        CleanRemoteUrl := RegExReplace(CleanRemoteUrl, "i)^https?://", "")
-                        CleanRemoteUrl := LTrim(CleanRemoteUrl, "/")
-
+                        if (!IsRemoteUrl) {
+                            CleanRemoteUrl := RegExReplace(CleanRemoteUrl, "i)^https?://", "")
+                            CleanRemoteUrl := LTrim(CleanRemoteUrl, "/")
+                        }
                         CleanTargetPath := StrReplace(SafeString(SafeGet(Act, "target_relative_path", "")), "/", "\")
                         CleanTargetPath := LTrim(CleanTargetPath, "\")
                         if InStr(CleanTargetPath, "..")
                             continue
-
                         SafeAct := Map(
                             "type", SafeString(SafeGet(Act, "type", "add"), "add"),
                             "filename", FileNameVal,
@@ -3208,7 +3227,8 @@ NormalizeServerConfig(ServersArray) {
                             "target_relative_path", CleanTargetPath,
                             "file_md5", SafeString(SafeGet(Act, "file_md5", "")),
                             "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0),
-                            "hide", SafeGet(Act, "hide", false)
+                            "hide", SafeGet(Act, "hide", false),
+                            "is_remote_url", IsRemoteUrl
                         )
                         SafeBr["actions"].Push(SafeAct)
                     }
@@ -3216,7 +3236,6 @@ NormalizeServerConfig(ServersArray) {
                 SafeSrv["patch_branches"].Push(SafeBr)
             }
         }
-
         RepairCfgs := SafeGet(Srv, "repair_config", [])
         if (Type(RepairCfgs) == "Array") {
             for RC in RepairCfgs {
@@ -3228,32 +3247,31 @@ NormalizeServerConfig(ServersArray) {
                     for Act in RCActions {
                         if (Type(Act) != "Map")
                             continue
-
                         RemoteFile := SafeString(SafeGet(Act, "remote_filename", ""))
                         SplitPath(RemoteFile, &ExtractedName)
                         FileNameVal := SafeString(SafeGet(Act, "filename", ""))
                         if (FileNameVal == "")
                             FileNameVal := ExtractedName
-
+                        ; 完整 URL（如官方 CDN）直连保留；相对路径按仓库资源处理
+                        IsRemoteUrl := InStr(RemoteFile, "://") ? true : false
                         CleanRemoteUrl := StrReplace(RemoteFile, "\", "/")
-                        if (!(InStr(CleanRemoteUrl, "http://") || InStr(CleanRemoteUrl, "https://"))) {
+                        if (!IsRemoteUrl) {
                             CleanRemoteUrl := RegExReplace(CleanRemoteUrl, "i)^https?://", "")
                             CleanRemoteUrl := LTrim(CleanRemoteUrl, "/")
                         }
-
                         CleanTargetPath := StrReplace(SafeString(SafeGet(Act, "target_relative_path", "")), "/", "\")
                         CleanTargetPath := LTrim(CleanTargetPath, "\")
                         if InStr(CleanTargetPath, "..")
                             continue
-
                         SafeAct := Map(
                             "type", SafeString(SafeGet(Act, "type", "add"), "add"),
                             "filename", FileNameVal,
-                            "remote_filename", RemoteFile,
+                            "remote_filename", CleanRemoteUrl,
                             "target_relative_path", CleanTargetPath,
                             "file_md5", SafeString(SafeGet(Act, "file_md5", "")),
                             "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0),
-                            "hide", SafeGet(Act, "hide", false)
+                            "hide", SafeGet(Act, "hide", false),
+                            "is_remote_url", IsRemoteUrl
                         )
                         SafeRC["actions"].Push(SafeAct)
                     }
@@ -3261,7 +3279,6 @@ NormalizeServerConfig(ServersArray) {
                 SafeSrv["repair_config"].Push(SafeRC)
             }
         }
-
         SafeList.Push(SafeSrv)
     }
     return SafeList
@@ -3419,18 +3436,18 @@ ShowMessageDialog(Text, Callback := "") {
 ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
     global g_CurrentServer, MainGui, g_IsPatching
 
-    DlgTitle := IsUpdateList ? "选择补丁来源" : "选择补丁来源"
+    DlgTitle := IsUpdateList ? "选择补丁" : "选择补丁"
     ChoiceGui := Gui("+Owner" . MainGui.Hwnd, DlgTitle)
     ChoiceGui.SetFont(, "Microsoft YaHei UI")
 
-    TipText := IsUpdateList ? "当前汉化补丁有更新。" : ("选择 AION2 " . g_CurrentServer["name"] . " 汉化补丁来源，不同来源游戏内翻译完成度可能不同。")
+    TipText := IsUpdateList ? "当前汉化补丁有更新。" : ("选择 AION2 " . g_CurrentServer["name"] . " 汉化补丁，不同补丁游戏内翻译完成度可能不同。")
     ChoiceGui.Add("Text", "x15 y15 w410 h25", TipText).SetFont("bold")
 
-    VerHeaderTitle := IsUpdateList ? "版本信息" : "版本信息"
+    VerHeaderTitle := IsUpdateList ? "版本" : "版本"
     LV := ChoiceGui.Add("ListView", "x15 y45 w420 h172 -Multi", [
-        "来源",
+        "补丁",
         VerHeaderTitle,
-        "补丁大小",
+        "大小",
         "更新时间"
     ])
     LV_ApplyExplorerTheme(LV)
@@ -4252,6 +4269,7 @@ ExecuteRepairConfig(ServerMap) {
 
 DownloadDirectFileAsync(DirectUrl, DestPath, FileAction) {
     global MainStatusBar
+    TargetUrl := ResolveRemoteDownloadUrl(DirectUrl, FileAction)
     TotalBytes := SafeNumber(FileAction["file_size"], 0)
     SplitPath(DestPath, , &ParentDir)
     if (ParentDir != "" && !DirExist(ParentDir))
@@ -4281,8 +4299,9 @@ DownloadDirectFileAsync(DirectUrl, DestPath, FileAction) {
     SetStatusBarText()
     MainStatusBar.SetText(Format("`t开始下载修复文件：{}", FileAction["filename"]))
     try {
-        req := DownloadAsync(DirectUrl, DestPath, OnFinishedCallback, OnProgressCallback)
-    } catch {
+        req := DownloadAsync(TargetUrl, DestPath, OnFinishedCallback, OnProgressCallback)
+    }
+    catch {
         return false
     }
     while (!isDone) {
