@@ -1,14 +1,14 @@
 {
     "cloud_bulletin": {
-        "latest_bulletin_version": "1.2.21.0",
-        "changelog": "** 更新公告 ** 发布了台湾省玩家制作的汉化补丁文件，选择：日语 -> 繁體中文 - 已支持12月2日版本 进行汉化，其他版本暂不支持。",
+        "latest_bulletin_version": "1.2.22.0",
+        "changelog": "Steam 和 PURPLE 需要分开汉化，选择对应的平台下补丁进行汉化，已支持12月2日版本，补丁源自 @Monohitoxx。",
         "release_timestamp": 1796457600
     },
     "servers_config": [
         {
             "id": 101,
-            "name": "国际服",
-            "display": "国际服 - Steam · PURPLE",
+            "name": "Steam",
+            "display": "国际服 - Steam",
             "keywords": [
                 "AION"
             ],
@@ -18,7 +18,127 @@
                 {
                     "id": 121,
                     "target_language": "ja-JP",
-                    "source": "日语 -> 繁體中文 - 已支持12月2日版本",
+                    "source": "Steam 日语 -> 繁體中文 - 已支持12月2日版本",
+                    "latest_patch_version": "1.0.0.0",
+                    "changelog": "",
+                    "release_timestamp": 1796468400,
+                    "actions": [
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "302ecf3df13b7d99e0c29a9bc2bb220c.pak",
+                            "remote_filename": "patches/302ecf3df13b7d99e0c29a9bc2bb220c.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
+                            "file_md5": "302ecf3df13b7d99e0c29a9bc2bb220c",
+                            "file_size": 3840322
+                        }
+                    ]
+                }
+            ],
+            "repair_config": [
+                {
+                    "actions": [
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\ja-JP\\L10NString.dat"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "pakchunk0-Windows.pak",
+                            "remote_filename": "http://a2ww.ncupdate.com/A2_WW_L_GA_PURPLE/39/Patch/Aion2/Content/Paks/pakchunk0-Windows.pak.zip.39",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
+                            "file_md5": "5cd9835be9b8c2caf6594f054aad6c0b",
+                            "file_size": 34316454
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "pakchunk503000-Windows_0_P.pak",
+                            "remote_filename": "http://a2ww.ncupdate.com/A2_WW_L_GA_PURPLE/39/Patch/Aion2/Content/Paks/L10N/Text/ja-JP/pakchunk503000-Windows_0_P.pak.zip.39",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
+                            "file_md5": "fbde7edce4ee5a3a03f4e051e289fcf2",
+                            "file_size": 3840310
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 103,
+            "name": "PURPLE",
+            "display": "国际服 - PURPLE",
+            "keywords": [
+                "AION"
+            ],
+            "steam_url": "steam://rungameid/3393110",
+            "purple_url": "--game-id A2_WW_L_GA_PURPLE",
+            "patch_branches": [
+                {
+                    "id": 121,
+                    "target_language": "ja-JP",
+                    "source": "PURPLE 日语 -> 繁體中文 - 已支持12月2日版本",
                     "latest_patch_version": "1.0.0.0",
                     "changelog": "",
                     "release_timestamp": 1796457600,
@@ -61,130 +181,6 @@
                             "remote_filename": "patches/9eb95cd9991073006101fc37a1a302f9.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
                             "file_md5": "9eb95cd9991073006101fc37a1a302f9",
-                            "file_size": 3840310
-                        }
-                    ]
-                },
-                {
-                    "id": 110,
-                    "target_language": "ja-JP",
-                    "source": "日语 -> 简体中文 - 暂不支持12月2日版本",
-                    "latest_patch_version": "1.0.0.2",
-                    "changelog": "",
-                    "release_timestamp": 1796253895,
-                    "actions": [
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
-                        },
-                         {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\ja-JP\\L10NString.dat"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
-                        },
-                        {
-                            "type": "replace",
-                            "filename": "de888e5f5b5da7f3b7ec330ab6a49882.pak",
-                            "remote_filename": "patches/de888e5f5b5da7f3b7ec330ab6a49882.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "de888e5f5b5da7f3b7ec330ab6a49882",
-                            "file_size": 34316454
-                        },
-                        {
-                            "type": "replace",
-                            "filename": "72a99d59826fef1ecdbacc9b1fc793bf.pak",
-                            "remote_filename": "patches/72a99d59826fef1ecdbacc9b1fc793bf.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "72a99d59826fef1ecdbacc9b1fc793bf",
-                            "file_size": 3840310
-                        }
-                    ]
-                },
-                {
-                    "id": 111,
-                    "target_language": "ja-JP",
-                    "source": "日语 -> 繁體中文 - 暂不支持12月2日版本",
-                    "latest_patch_version": "1.0.0.2",
-                    "changelog": "",
-                    "release_timestamp": 1796253895,
-                    "actions": [
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
-                        },
-                         {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\ja-JP\\L10NString.dat"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
-                        },
-                        {
-                            "type": "replace",
-                            "filename": "de888e5f5b5da7f3b7ec330ab6a49882.pak",
-                            "remote_filename": "patches/de888e5f5b5da7f3b7ec330ab6a49882.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "de888e5f5b5da7f3b7ec330ab6a49882",
-                            "file_size": 34316454
-                        },
-                        {
-                            "type": "replace",
-                            "filename": "70029b2b4bf4fa72b40d7bdeee55ff6a.pak",
-                            "remote_filename": "patches/70029b2b4bf4fa72b40d7bdeee55ff6a.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "70029b2b4bf4fa72b40d7bdeee55ff6a",
                             "file_size": 3840310
                         }
                     ]
