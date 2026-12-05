@@ -108,7 +108,7 @@
                         {
                             "type": "replace",
                             "filename": "5b351cea72144d33613c1c079de700e6.pak",
-                            "remote_filename": "http://a2ww.ncupdate.com/A2_WW_L_GA_PURPLE/39/Patch/Aion2/Content/Paks/L10N/Text/ja-JP/pakchunk503000-Windows_0_P.pak.zip.39",
+                            "remote_filename": "patches/5b351cea72144d33613c1c079de700e6.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
                             "file_md5": "5b351cea72144d33613c1c079de700e6",
                             "file_size": 3840322
