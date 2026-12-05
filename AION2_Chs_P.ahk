@@ -8,7 +8,7 @@
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
 ;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.1.6.0
+;@Ahk2Exe-SetVersion 2.1.7.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
@@ -67,8 +67,8 @@ UniqueInstance.Ensure(Map(
 
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 一键汉化工具"
-global g_CurrentAppVersion := "2.1.6.0"
-global g_CurrentAppVersionString := "2.1.6"
+global g_CurrentAppVersion := "2.1.7.0"
+global g_CurrentAppVersionString := "2.1.7"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 
 global g_ConfigFile := "config.ini"
@@ -417,7 +417,7 @@ g_DefaultServers := NormalizeServerConfig([
                         "type", "add",
                         "filename", "bg_pakchunk999999-Windows_0_P.pak",
                         "remote_filename", "patches/bg_pakchunk999999-Windows_0_P.pak",
-                        "target_relative_path", "Aion2\\Content\\Paks\\pakchunk999999-Windows_0_P.pak",
+                        "target_relative_path", "Aion2\Content\Paks\pakchunk999999-Windows_0_P.pak",
                         "file_md5", "c13da4af416c1ff7e29b4177dde437e8",
                         "file_size", 3762189
                     )
@@ -555,6 +555,10 @@ StartCloudSync() {
             SetStatusBarText("连接超时或离线，已加载本地配置文件。")
         }
         ExecuteCheckChain()
+    } catch {
+        SetStatusBarText("连接超时或离线，已加载本地配置文件。")
+        g_IsSyncing := false
+        RefreshUi()
     }
 }
 
@@ -4131,7 +4135,6 @@ ExecuteRepairConfig(ServerMap) {
                 continue
             if (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e")
                 continue
-            ; 替换点 1：原版硬编码改为 GetRepairCachePath 防穿越
             LocalCacheFile := GetRepairCachePath(Act)
             ExpectedMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
             RemoteFileUrl := Act["remote_filename"]
