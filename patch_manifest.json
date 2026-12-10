@@ -1,6 +1,6 @@
 {
     "cloud_bulletin": {
-        "latest_bulletin_version": "1.2.25.0",
+        "latest_bulletin_version": "1.2.24.0",
         "changelog": "已支持12月10日版本，补丁源自 @吃素的佩奇。",
         "release_timestamp": 1796920005
     },
