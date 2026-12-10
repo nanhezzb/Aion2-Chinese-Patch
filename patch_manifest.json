@@ -1,8 +1,8 @@
 {
     "cloud_bulletin": {
-        "latest_bulletin_version": "1.2.24.0",
+        "latest_bulletin_version": "1.2.25.0",
         "changelog": "已支持12月10日版本，补丁源自 @吃素的佩奇。",
-        "release_timestamp": 1796898962
+        "release_timestamp": 1796920005
     },
     "servers_config": [
         {
@@ -207,7 +207,7 @@
                     "source": "PURPLE 日语 -> 简体中文 - 已支持12月10日版本",
                     "latest_patch_version": "1.1.0.0",
                     "changelog": "",
-                    "release_timestamp": 1796898962,
+                    "release_timestamp": 1796920005,
                     "actions": [
                         {
                             "type": "remove",
@@ -243,10 +243,10 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "29d5c7008818f9ab93d08eaa55164bd2.pak",
-                            "remote_filename": "patches/29d5c7008818f9ab93d08eaa55164bd2.pak",
+                            "filename": "02f91385b42faa042e0baba23210dc83.pak",
+                            "remote_filename": "patches/02f91385b42faa042e0baba23210dc83.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "29d5c7008818f9ab93d08eaa55164bd2",
+                            "file_md5": "02f91385b42faa042e0baba23210dc83",
                             "file_size": 34316454
                         },
                         {
@@ -265,7 +265,7 @@
                     "source": "PURPLE 日语 -> 繁體中文 - 已支持12月10日版本",
                     "latest_patch_version": "1.1.0.0",
                     "changelog": "",
-                    "release_timestamp": 1796898962,
+                    "release_timestamp": 1796920005,
                     "actions": [
                         {
                             "type": "remove",
@@ -301,10 +301,10 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "29d5c7008818f9ab93d08eaa55164bd2.pak",
-                            "remote_filename": "patches/29d5c7008818f9ab93d08eaa55164bd2.pak",
+                            "filename": "02f91385b42faa042e0baba23210dc83.pak",
+                            "remote_filename": "patches/02f91385b42faa042e0baba23210dc83.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "29d5c7008818f9ab93d08eaa55164bd2",
+                            "file_md5": "02f91385b42faa042e0baba23210dc83",
                             "file_size": 34316454
                         },
                         {
