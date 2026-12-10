@@ -8,7 +8,7 @@
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
 ;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.1.6.0
+;@Ahk2Exe-SetVersion 2.1.7.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
@@ -67,8 +67,8 @@ UniqueInstance.Ensure(Map(
 
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 一键汉化工具"
-global g_CurrentAppVersion := "2.1.6.0"
-global g_CurrentAppVersionString := "2.1.6"
+global g_CurrentAppVersion := "2.1.7.0"
+global g_CurrentAppVersionString := "2.1.7"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 
 global g_ConfigFile := "config.ini"
@@ -112,6 +112,8 @@ global g_DialogCallbacks := Map()
 global g_IsPatching := false
 global g_IsSyncing := false
 global g_IsRefreshing := false
+global g_HasShownInvalidatedDialog := false
+global g_IsHandlingInvalidation := false
 global g_WindowsOffset := 0
 
 ; 统一响应句柄映射
@@ -1251,8 +1253,7 @@ ScanGamesFromSteam() {
 ; ==============================================================================
 
 GetLocalPatchInfo() {
-    global g_ConfigCache, g_CurrentServer, g_InstallPath
-
+    global g_ConfigCache, g_CurrentServer, g_InstallPath, g_HasShownInvalidatedDialog
     DefaultResult := Map(
         "isPatched", 0,
         "localVersion", "",
@@ -1260,19 +1261,15 @@ GetLocalPatchInfo() {
         "profileKey", "",
         "isInvalidated", false
     )
-
     if (g_InstallPath == "" || !DirExist(g_InstallPath) || !g_CurrentServer.Has("id"))
         return DefaultResult
-
     ServerId := g_CurrentServer["id"]
     NormalizedCurrentPath := StrLower(PathUtil.Normalize(g_InstallPath))
-
     MatchedProfileKey := ""
     MatchedBranchId := 1
     MatchedLocalVersion := ""
     BackupRootDir := ""
     ManifestPath := ""
-
     for KeyName, ConfigObj in g_ConfigCache.OwnProps() {
         if (SubStr(KeyName, 1, 8) == "Profile_" && Type(ConfigObj) == "Object") {
             if (ConfigObj.HasOwnProp("ServerID") && ConfigObj.ServerID == ServerId) {
@@ -1280,7 +1277,6 @@ GetLocalPatchInfo() {
                     TestBackupDir := PathUtil.Normalize(A_ScriptDir . "\rawBackup\" . KeyName)
                     IsPatchedByBackup := (DirExist(TestBackupDir) && FileExist(TestBackupDir . "\backup_manifest.json"))
                     IsPatchedByConfig := (ConfigObj.HasOwnProp("IsPatched") && ConfigObj.IsPatched == 1)
-
                     if (IsPatchedByBackup || IsPatchedByConfig) {
                         MatchedProfileKey := KeyName
                         MatchedBranchId := ConfigObj.HasOwnProp("LocalPatchBranchID") ? ConfigObj.LocalPatchBranchID : 1
@@ -1293,7 +1289,6 @@ GetLocalPatchInfo() {
             }
         }
     }
-
     if (MatchedProfileKey == "") {
         BackupBaseDir := PathUtil.Normalize(A_ScriptDir . "\rawBackup")
         if DirExist(BackupBaseDir) {
@@ -1317,10 +1312,8 @@ GetLocalPatchInfo() {
             }
         }
     }
-
     if (MatchedProfileKey == "" && ManifestPath == "")
         return DefaultResult
-
     if (MatchedLocalVersion == "" && FileExist(ManifestPath)) {
         try {
             Parsed := JSON.parse(FileRead(ManifestPath, "UTF-8"))
@@ -1329,9 +1322,7 @@ GetLocalPatchInfo() {
             }
         }
     }
-
     IsInvalidated := false
-
     if (!FileExist(ManifestPath)) {
         IsInvalidated := true
     } else {
@@ -1344,23 +1335,18 @@ GetLocalPatchInfo() {
         } catch {
             IsInvalidated := true
         }
-
         if (!IsInvalidated && ActionsArray.Length == 0) {
             IsInvalidated := true
         }
-
         if (!IsInvalidated) {
             loop ActionsArray.Length {
                 Act := ActionsArray[A_Index]
                 RelPath := SafeGet(Act, "target_relative_path", "")
-
                 if (RelPath == "" || InStr(RelPath, ".."))
                     continue
-
                 ActType := SafeString(SafeGet(Act, "type", "add"), "add")
                 TargetPath := ResolveTargetPath(RelPath)
                 ExpectedMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
-
                 if (ActType == "run") {
                     if (!FileExist(TargetPath)) {
                         IsInvalidated := true
@@ -1393,20 +1379,19 @@ GetLocalPatchInfo() {
                         break
                     }
                 }
-
             }
         }
     }
-
     if (IsInvalidated) {
         if (MatchedProfileKey != "" && g_ConfigCache.HasOwnProp(MatchedProfileKey)) {
             g_ConfigCache.%MatchedProfileKey%.IsPatched := 0
             g_ConfigCache.%MatchedProfileKey%.LocalPatchVersion := ""
             g_ConfigCache.%MatchedProfileKey%.LocalPatchBranchID := 0
         }
-
         SaveAllConfig()
-
+        ; 失效统一处理：杀残留进程、清理匹配备份、重置状态并提示用户。
+        ; 函数内置重入防抖与弹窗防重，启动链/刷新/切Tab/撤销等多入口重复触发不会重复执行。
+        HandlePatchInvalidated(false)
         return Map(
             "isPatched", 0,
             "localVersion", "",
@@ -1415,7 +1400,8 @@ GetLocalPatchInfo() {
             "isInvalidated", true
         )
     }
-
+    ; 补丁有效时重新武装失效提示：新打补丁后再次失效可再次弹窗
+    g_HasShownInvalidatedDialog := false
     return Map(
         "isPatched", 1,
         "localVersion", MatchedLocalVersion,
@@ -1423,6 +1409,99 @@ GetLocalPatchInfo() {
         "profileKey", MatchedProfileKey,
         "isInvalidated", false
     )
+}
+
+; ==============================================================================
+; 补丁失效统一处理：杀残留进程 + 清理匹配备份 + 重置状态 + 用户通知
+; 触发点收口在 GetLocalPatchInfo 的失效分支，一处覆盖全部入口：
+; 启动检查链 / 手动刷新 / 切换 Tab / 检查更新 / 撤销汉化
+; 清理行为与"修复环境"(ExecuteRepairConfig) 对齐
+; ==============================================================================
+HandlePatchInvalidated(IsSilent := false) {
+    global g_HasShownInvalidatedDialog, g_IsHandlingInvalidation, g_InstallPath, g_ConfigCache
+    if (g_IsHandlingInvalidation)
+        return
+    g_IsHandlingInvalidation := true
+    try {
+        NormalizedInstallPath := PathUtil.Normalize(g_InstallPath)
+        if (NormalizedInstallPath == "")
+            return
+        ; 1. 杀掉补丁遗留的依赖进程（对齐"修复环境"行为；备份清单删除前先读，run 目标可被定位）
+        try KillProcessByFullPath()
+        ; 2. 清理 rawBackup 下与当前安装路径匹配的全部备份目录（对齐"修复环境"末段逻辑）
+        ;    备份清理后，后续撤销汉化的旧备份降级覆盖风险从物理上消除
+        BackupBaseDir := PathUtil.Normalize(A_ScriptDir . "\rawBackup")
+        if DirExist(BackupBaseDir) {
+            loop files, BackupBaseDir . "\*", "D" {
+                TestManifest := A_LoopFileFullPath . "\backup_manifest.json"
+                if FileExist(TestManifest) {
+                    try {
+                        Parsed := JSON.parse(FileRead(TestManifest, "UTF-8"))
+                        if (Type(Parsed) == "Map" && Parsed.Has("install_path")) {
+                            if (StrLower(PathUtil.Normalize(Parsed["install_path"])) == StrLower(NormalizedInstallPath)) {
+                                try DirDelete(A_LoopFileFullPath, 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        ; 3. 重置当前安装路径全部 Profile 的汉化状态（对齐"修复环境"逻辑，跨分支/跨服务器全清）
+        for KeyName, ConfigObj in g_ConfigCache.OwnProps() {
+            if (SubStr(KeyName, 1, 8) == "Profile_" && Type(ConfigObj) == "Object") {
+                if (ConfigObj.HasOwnProp("InstallPath") && ConfigObj.InstallPath != "") {
+                    if (StrLower(PathUtil.Normalize(ConfigObj.InstallPath)) == StrLower(NormalizedInstallPath)) {
+                        ConfigObj.IsPatched := 0
+                        ConfigObj.LocalPatchVersion := ""
+                        ConfigObj.LocalPatchBranchID := 0
+                    }
+                }
+            }
+        }
+        SaveAllConfig()
+        ; 4. 刷新界面，按钮回落到"一键汉化"可用状态
+        RefreshUi()
+        ; 5. 通知用户（每次会话最多弹一次，避免启动链与手动刷新重复弹窗）
+        if (!IsSilent && !g_HasShownInvalidatedDialog) {
+            g_HasShownInvalidatedDialog := true
+            ShowInvalidatedNoticeDialog()
+        }
+    } finally {
+        g_IsHandlingInvalidation := false
+    }
+}
+
+; ==============================================================================
+; 补丁失效专用提示弹窗（比通用 ShowMessageDialog 更高，容纳修复引导文案；
+; 关闭行为与通用弹窗一致：解锁主界面 + RefreshUi）
+; ==============================================================================
+ShowInvalidatedNoticeDialog() {
+    global g_DialogCallbacks, MainGui, g_IsPatching
+    MsgId := 1005
+    NoticeGui := Gui("+Owner" . MainGui.Hwnd, "汉化补丁失效")
+    NoticeGui.SetFont(, "Microsoft YaHei UI")
+    NoticeText := "检测到汉化补丁已失效，多为游戏更新后文件被新版本替换。`r`n`r`n"
+        . "已自动清理本地补丁状态与备份文件。`r`n`r`n"
+        . "请任选其一恢复游戏默认语言：`r`n"
+        . "1. 点击本工具【修复环境】按钮自动修复；`r`n"
+        . "2. PURPLE : AION2 - 游戏设置 - 检查文件；`r`n"
+        . "3. Steam : AION2 右键点击 - 属性 - 已安装的文件 - 验证游戏文件的完整性。`r`n`r`n"
+        . "修复完成后可重新一键汉化。"
+    NoticeGui.Add("Text", "x15 y15 w420 h200", NoticeText)
+    BtnConfirm := NoticeGui.Add("Button", "x336 y232 w100 h30 Default", "确认")
+    CloseDialog(*) {
+        g_IsPatching := false
+        MainGui.Opt("-Disabled")
+        try WinActivate("ahk_id " MainGui.Hwnd)
+        NoticeGui.Destroy()
+        RefreshUi()
+    }
+    g_DialogCallbacks[MsgId] := CloseDialog
+    BtnConfirm.OnEvent("Click", (*) => PostMessage(0x0900, MsgId, 1, , MainGui.Hwnd))
+    NoticeGui.OnEvent("Close", (*) => PostMessage(0x0900, MsgId, 0, , MainGui.Hwnd))
+    NoticeGui.Show("w450 h275")
+    BtnConfirm.Focus()
+    MainGui.Opt("+Disabled")
 }
 
 GetPatchUpdates(ServerMap) {
@@ -1809,20 +1888,15 @@ DoRestorePatch(*) {
 
 DoRestorePatchInternal(IsSilent := false) {
     global g_ConfigCache, g_CurrentServer, g_InstallPath, g_IsPatching
-
     if (!g_InstallPath || !DirExist(g_InstallPath))
         throw Error("确认 AION2 游戏安装目录。")
-
     KillProcessByFullPath()
-
     ServerId := g_CurrentServer.Has("id") ? g_CurrentServer["id"] : "default"
     NormalizedInstallPath := PathUtil.Normalize(g_InstallPath)
-
     LocalManifestPath := ""
     BackupRootDir := ""
     ProfileKey := ""
     SavedBranchID := 1
-
     BackupBaseDir := PathUtil.Normalize(A_ScriptDir . "\rawBackup")
     if DirExist(BackupBaseDir) {
         loop files, BackupBaseDir . "\*", "D" {
@@ -1849,17 +1923,14 @@ DoRestorePatchInternal(IsSilent := false) {
             }
         }
     }
-
     if (LocalManifestPath == "") {
         SavedBranchID := GetSavedBranchID()
         ProfileKey := GetProfileKey(ServerId, NormalizedInstallPath, SavedBranchID)
         BackupRootDir := GetBackupRootDir(ServerId, NormalizedInstallPath, SavedBranchID)
         LocalManifestPath := BackupRootDir . "\backup_manifest.json"
     }
-
     ActionsArray := []
     PatchBranch := ""
-
     if FileExist(LocalManifestPath) {
         try {
             Parsed := JSON.parse(FileRead(LocalManifestPath, "UTF-8"))
@@ -1868,12 +1939,10 @@ DoRestorePatchInternal(IsSilent := false) {
             }
         }
     }
-
     if (ActionsArray.Length == 0) {
         Branches := g_CurrentServer["patch_branches"]
         if (Branches.Length == 0)
             throw Error("当前服务器未发现可用的撤销配置。")
-
         for Branch in Branches {
             if (Branch["id"] == SavedBranchID) {
                 PatchBranch := Branch
@@ -1882,22 +1951,17 @@ DoRestorePatchInternal(IsSilent := false) {
         }
         if (!PatchBranch && Branches.Length > 0)
             PatchBranch := Branches[1]
-
         if (PatchBranch && PatchBranch.Has("actions"))
             ActionsArray := PatchBranch["actions"]
     }
-
     if (ActionsArray.Length == 0)
         throw Error("当前汉化补丁配置异常，缺少撤销执行动作及备份清单。")
-
     HasAnyPatchFile := false
     loop ActionsArray.Length {
         Act := ActionsArray[A_Index]
         RelPath := SafeGet(Act, "target_relative_path", "")
-
         if InStr(RelPath, "..")
             continue
-
         ActType := Act.Has("type") ? Act["type"] : "add"
         TargetPath := ResolveTargetPath(RelPath)
         BackupPath := PathUtil.Normalize(BackupRootDir . "\" . RelPath)
@@ -1913,16 +1977,26 @@ DoRestorePatchInternal(IsSilent := false) {
             }
         }
     }
-
     Info := GetLocalPatchInfo()
+    ; 补丁失效守卫：GetLocalPatchInfo 内部的统一失效处理已完成
+    ; 进程/备份/状态清理与用户提示，撤销在此终止——既防止残留旧备份把
+    ; 新版本文件降级覆盖（尤其备份目录删除失败被占用时），也避免失效提
+    ; 示后紧跟误导性的"撤销完成"弹窗。静默路径（更新补丁前置撤销）直接
+    ; 返回后，ExecuteChinesePatch 会继续执行 ApplyPatchBranch 全新安装。
+    if (Info["isInvalidated"]) {
+        if (!IsSilent) {
+            g_IsPatching := false
+            SetStatusBarText("汉化补丁已失效，本地状态已清理，请使用修复环境或平台校验游戏文件完整性。")
+            RefreshUi()
+        }
+        return
+    }
     IsPatched := Info["isPatched"]
-
     if (IsPatched == 0 && !HasAnyPatchFile && !DirExist(BackupRootDir)) {
         if (!IsSilent)
             throw Error("当前游戏未应用汉化，无需执行撤销操作。")
         return
     }
-
     if (IsPatched == 1 && !HasAnyPatchFile && !DirExist(BackupRootDir)) {
         if (ProfileKey != "" && g_ConfigCache.HasOwnProp(ProfileKey)) {
             g_ConfigCache.%ProfileKey%.IsPatched := 0
@@ -1934,18 +2008,13 @@ DoRestorePatchInternal(IsSilent := false) {
             throw Error("未检测到汉化补丁文件，已重置配置状态。")
         return
     }
-
     FailedFiles := []
-
     loop ActionsArray.Length {
         Act := ActionsArray[A_Index]
         RelPath := SafeGet(Act, "target_relative_path", "")
-
         if InStr(RelPath, "..")
             continue
-
         ActType := Act.Has("type") ? Act["type"] : "add"
-
         if (ActType == "run") {
             FinalPath := ResolveTargetPath(RelPath)
             if FileExist(FinalPath) {
@@ -1957,23 +2026,17 @@ DoRestorePatchInternal(IsSilent := false) {
             }
         }
     }
-
     loop ActionsArray.Length {
         Act := ActionsArray[A_Index]
         RelPath := SafeGet(Act, "target_relative_path", "")
-
         if InStr(RelPath, "..")
             continue
-
         ActType := Act.Has("type") ? Act["type"] : "add"
-
         if (ActType == "run")
             continue
-
         FinalPath := ResolveTargetPath(RelPath)
         BackupPath := PathUtil.Normalize(BackupRootDir . "\" . RelPath)
         SplitPath(FinalPath, , &FDir)
-
         if (ActType == "add") {
             if FileExist(FinalPath) {
                 try {
@@ -1986,7 +2049,6 @@ DoRestorePatchInternal(IsSilent := false) {
             if (!FileExist(BackupPath)) {
                 continue
             }
-
             if (FDir != "" && !DirExist(FDir)) {
                 try {
                     DirCreate(FDir)
@@ -1995,7 +2057,6 @@ DoRestorePatchInternal(IsSilent := false) {
                     continue
                 }
             }
-
             try {
                 FileCopy(BackupPath, FinalPath, 1)
                 FileDelete(BackupPath)
@@ -2004,7 +2065,6 @@ DoRestorePatchInternal(IsSilent := false) {
             }
         }
     }
-
     if (ProfileKey != "") {
         if (!g_ConfigCache.HasOwnProp(ProfileKey))
             g_ConfigCache.%ProfileKey% := {}
@@ -2013,11 +2073,9 @@ DoRestorePatchInternal(IsSilent := false) {
         g_ConfigCache.%ProfileKey%.LocalPatchBranchID := 0
         SaveAllConfig()
     }
-
     if (FailedFiles.Length == 0 && DirExist(BackupRootDir)) {
         try DirDelete(BackupRootDir, 1)
     }
-
     if (FailedFiles.Length > 0) {
         FailMessage := "部分备份文件还原失败，建议在 PURPLE 或 Steam 中执行文件完整性校验。"
         if (!IsSilent)
@@ -2026,7 +2084,6 @@ DoRestorePatchInternal(IsSilent := false) {
             throw Error(FailMessage)
         return
     }
-
     if (!IsSilent)
         ShowMessageDialog("已清除汉化补丁，恢复游戏默认语言。`r`n`r`n撤销完成。")
 }
