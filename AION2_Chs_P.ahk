@@ -8,7 +8,7 @@
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
 ;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.1.3.0
+;@Ahk2Exe-SetVersion 2.1.6.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
@@ -67,14 +67,15 @@ UniqueInstance.Ensure(Map(
 
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 一键汉化工具"
-global g_CurrentAppVersion := "2.1.3.0"
-global g_CurrentAppVersionString := "2.1.3"
+global g_CurrentAppVersion := "2.1.6.0"
+global g_CurrentAppVersionString := "2.1.6"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 
 global g_ConfigFile := "config.ini"
 global g_AppManifestFilename := "app_manifest.json"
 global g_PatchManifestFilename := "patch_manifest.json"
 global g_PatchesCacheDir := "patches"
+global g_RepairCacheDir := "patches\repair"
 
 global g_DefaultPreUrl := "https://raw.githubusercontent.com/nanhezzb/Aion2-Chinese-Patch/main"
 global g_DefaultProxyMirrors := [
@@ -416,7 +417,7 @@ g_DefaultServers := NormalizeServerConfig([
                         "type", "add",
                         "filename", "bg_pakchunk999999-Windows_0_P.pak",
                         "remote_filename", "patches/bg_pakchunk999999-Windows_0_P.pak",
-                        "target_relative_path", "Aion2\\Content\\Paks\\pakchunk999999-Windows_0_P.pak",
+                        "target_relative_path", "Aion2\Content\Paks\pakchunk999999-Windows_0_P.pak",
                         "file_md5", "c13da4af416c1ff7e29b4177dde437e8",
                         "file_size", 3762189
                     )
@@ -436,21 +437,17 @@ InitializeApp()
 
 InitializeApp() {
     global g_IsLocalInitComplete, g_IsSyncing, g_WindowsOffset, MainGui
-
+    if (g_IsSyncing)
+        return
     g_IsSyncing := true
     MainGui.Show("w570 h488")
-
     g_WindowsOffset := GetWindowFrameOffset(MainGui)
-
     RefreshUi()
     SetStatusBarText("正在初始化环境…")
-
     LoadLocalManifests()
     ReadConfig()
-
     g_IsLocalInitComplete := true
     SetStatusBarText("本地数据就绪。")
-
     SetTimer(StartCloudSync, -100)
 }
 
@@ -558,38 +555,43 @@ StartCloudSync() {
             SetStatusBarText("连接超时或离线，已加载本地配置文件。")
         }
         ExecuteCheckChain()
+    } catch {
+        SetStatusBarText("连接超时或离线，已加载本地配置文件。")
+        g_IsSyncing := false
+        RefreshUi()
     }
 }
 
 ExecuteCheckChain() {
     global g_ClientUpdateData, g_CloudBulletinData, g_CurrentServer, MainGui, g_IsSyncing
-
     CheckTasks := []
-
     if (Type(g_ClientUpdateData) == "Map" && g_ClientUpdateData.Count > 0) {
         CheckTasks.Push((OnNext) => CheckClientUpdate(g_ClientUpdateData, OnNext))
     }
-
     if (Type(g_CloudBulletinData) == "Map" && g_CloudBulletinData.Count > 0) {
         CheckTasks.Push((OnNext) => CheckBulletin(g_CloudBulletinData, OnNext))
     }
-
     if (Type(g_CurrentServer) == "Map" && g_CurrentServer.Has("patch_branches")) {
         CheckTasks.Push((OnNext) => CheckPatchUpdate(g_CurrentServer, OnNext))
     }
-
     TaskIndex := 1
     NextTask() {
+        global g_IsSyncing
         if (TaskIndex <= CheckTasks.Length) {
             CurrentTask := CheckTasks[TaskIndex]
             TaskIndex++
-            CurrentTask(NextTask)
+            try {
+                CurrentTask(NextTask)
+            } catch {
+                ; 单任务异常不拖垮同步状态机，解锁界面
+                g_IsSyncing := false
+                RefreshUi()
+            }
         } else {
             g_IsSyncing := false
             RefreshUi()
         }
     }
-
     NextTask()
 }
 
@@ -936,10 +938,9 @@ BrowseFolder(*) {
     global EditInstallPath, g_CurrentServer
     SelectedFolder := FileSelect("D", EditInstallPath.Value, "选择 AION2 " . g_CurrentServer["name"] . "安装目录：")
     if (SelectedFolder == "") {
-        RefreshUi
+        RefreshUi()
         return
     }
-
     NormalizedSelectedFolder := PathUtil.Normalize(SelectedFolder)
     if (!FileExist(NormalizedSelectedFolder . "\Aion2\Binaries\Win64\Aion2.exe")) {
         ShowMessageDialog("所选目录中没有主程序 Aion2.exe，重新选择正确的安装目录。")
@@ -952,7 +953,7 @@ BrowseFolder(*) {
 UpdateServerNoticeText() {
     global g_CurrentServer, TextExplain
     ServerName := g_CurrentServer["name"]
-    RuleText := "1. 选择 AION2 " . ServerName . "的安装目录，" . ((g_CurrentServer["id"] == 102) ? "例如 D:\Games\AION2_TW。" : "例如 D:\Games\AION2。")
+    RuleText := "1. 选择 AION2 " . ServerName . " 的安装目录，" . ((g_CurrentServer["id"] == 102) ? "例如 D:\Games\AION2_TW。" : "例如 D:\Games\AION2。")
     TextExplain.Value := RuleText .
         "`r`n2. 汉化后游戏内切换一下语言，选择" . ((g_CurrentServer["id"] == 102) ? "“繁体中文”" : "对应的语言") . "使汉化文件生效。" .
         "`r`n3. 如发生异常问题，使用“撤销汉化”功能，或在 PURPLE · Steam 修复文件。" .
@@ -1386,7 +1387,13 @@ GetLocalPatchInfo() {
                         IsInvalidated := true
                         break
                     }
+                } else if (ActType == "remove") {
+                    if (FileExist(TargetPath)) {
+                        IsInvalidated := true
+                        break
+                    }
                 }
+
             }
         }
     }
@@ -2183,20 +2190,32 @@ OnDiagButtonClick(*) {
 }
 
 OnBtnRepairClick(*) {
-    global g_CurrentServer, g_InstallPath, g_IsPatching
-
+    global g_CurrentServer, g_InstallPath, g_IsPatching, g_IsSyncing
+    if (g_IsSyncing || g_IsPatching)
+        return
     if (!g_InstallPath || !DirExist(g_InstallPath)) {
         ShowMessageDialog("请先确认 AION2 游戏安装目录。")
         return
     }
-
-    if (!g_CurrentServer.Has("repair_config")) {
+    HasValidRepair := false
+    if (Type(g_CurrentServer) == "Map" && g_CurrentServer.Has("repair_config")) {
+        RCList := g_CurrentServer["repair_config"]
+        if (Type(RCList) == "Array") {
+            for RCItem in RCList {
+                if (Type(RCItem) == "Map" && RCItem.Has("actions") && Type(RCItem["actions"]) == "Array" && RCItem["actions"].Length > 0) {
+                    HasValidRepair := true
+                    break
+                }
+            }
+        }
+    }
+    if (!HasValidRepair) {
         ShowMessageDialog("当前服务器暂未配置修复选项。")
         return
     }
-
+    g_IsPatching := true
+    RefreshUi()
     ShowConfirmDialog("是否确认执行本地语言环境修复？`r`n`r`n将清理已知汉化文件，并恢复至游戏默认语言。", HandleConfirmResult)
-
     HandleConfirmResult(IsConfirmed) {
         if (IsConfirmed) {
             ExecuteRepairConfig(g_CurrentServer)
@@ -2337,26 +2356,21 @@ IsGameProcessRunning() {
 
 ResolveTargetPath(RelPath) {
     global g_InstallPath
-
     CleanPath := StrReplace(RelPath, "/", "\")
     CleanPath := LTrim(CleanPath, "\")
-
+    LocalAppDataDir := EnvGet("LOCALAPPDATA")
+    if (LocalAppDataDir == "") {
+        RoamingPos := InStr(A_AppData, "\", false, -1)
+        LocalAppDataDir := (RoamingPos > 0) ? SubStr(A_AppData, 1, RoamingPos) . "Local" : A_AppData
+    }
     CleanPath := StrReplace(CleanPath, "{AppDir}", A_ScriptDir, false)
     CleanPath := StrReplace(CleanPath, "{Temp}", A_Temp, false)
     CleanPath := StrReplace(CleanPath, "{AppData}", A_AppData, false)
-    CleanPath := StrReplace(CleanPath, "{LocalAppData}", A_AppData . "\..", false)
-
-    Pos := 1
-    while (Pos := RegExMatch(CleanPath, "i)%([^%]+)%", &Match, Pos)) {
-        EnvVal := EnvGet(Match[1])
-        CleanPath := StrReplace(CleanPath, Match[0], EnvVal, false)
-        Pos += StrLen(EnvVal)
-    }
-
+    CleanPath := StrReplace(CleanPath, "{LocalAppData}", LocalAppDataDir, false)
+    ; %VAR% 交给 PathUtil.Normalize 内部 _ExpandEnvironmentVariables 处理
     if InStr(CleanPath, ":") {
         return PathUtil.Normalize(CleanPath)
     }
-
     return PathUtil.Normalize(g_InstallPath . "\" . CleanPath)
 }
 
@@ -2610,17 +2624,25 @@ SelectFastestMirrorNode() {
     return g_BestDownloadPrefix
 }
 
-DownloadPatchFileAsync(RemoteFileUrl, DestPath, FileAction) {
-    global g_BestDownloadPrefix, g_BestLatency, g_CleanPreUrl, MainStatusBar
-
+; 统一下载 URL 解析：完整 URL 直连，相对路径走镜像代理
+ResolveRemoteDownloadUrl(RemoteFileUrl) {
+    global g_BestDownloadPrefix, g_CleanPreUrl
     CleanRemotePath := StrReplace(RemoteFileUrl, "\", "/")
     CleanRemotePath := RegExReplace(CleanRemotePath, "i)^https?://", "")
     CleanRemotePath := LTrim(CleanRemotePath, "/")
+    if (InStr(RemoteFileUrl, "://")) {
+        ; 完整 URL：剥离协议头后由镜像前缀 + 原始域名构成代理地址
+        return (g_BestDownloadPrefix != "") ? g_BestDownloadPrefix . "/" . CleanRemotePath : RemoteFileUrl
+    }
+    return (g_BestDownloadPrefix != "") ? g_BestDownloadPrefix . "/" . g_CleanPreUrl . "/" . CleanRemotePath : g_CleanPreUrl . "/" . CleanRemotePath
+}
 
-    TargetUrl := (g_BestDownloadPrefix != "") ? g_BestDownloadPrefix . "/" . g_CleanPreUrl . "/" . CleanRemotePath : g_CleanPreUrl . "/" . CleanRemotePath
-
+DownloadPatchFileAsync(RemoteFileUrl, DestPath, FileAction) {
+    global MainStatusBar, g_BestDownloadPrefix, g_BestLatency
+    TargetUrl := ResolveRemoteDownloadUrl(RemoteFileUrl)
+    NodeText := (g_BestDownloadPrefix != "") ? Format("节点: {}ms", g_BestLatency) : "直连"
     TotalBytes := SafeNumber(FileAction["file_size"], 0)
-
+    ParentDir := ""
     SplitPath(DestPath, , &ParentDir)
     if (ParentDir != "" && !DirExist(ParentDir))
         try DirCreate(ParentDir)
@@ -2630,47 +2652,40 @@ DownloadPatchFileAsync(RemoteFileUrl, DestPath, FileAction) {
             return false
         }
     }
-
     isDone := false
     hasError := false
-    errMsg := ""
-
     OnFinishedCallback(result) {
-        if (result is OSError || result is Error) {
+        if (result is OSError || result is Error)
             hasError := true
-            errMsg := result.Message
-        }
         isDone := true
     }
-
     OnProgressCallback(downloaded, total) {
         if (total > 0 && TotalBytes <= 0)
             TotalBytes := total
-
         CurrentSizeStr := FormatFileSize(downloaded)
         TotalStr := (TotalBytes > 0) ? FormatFileSize(TotalBytes) : "未知大小"
-
-        StatusText := Format("`t正在下载补丁文件：{} [{} / {}] (节点: {}ms)", FileAction["filename"], CurrentSizeStr, TotalStr, g_BestLatency)
+        StatusText := Format("`t正在下载补丁文件：{} [{} / {}] ({})", FileAction["filename"], CurrentSizeStr, TotalStr, NodeText)
         SetStatusBarText()
         MainStatusBar.SetText(StatusText)
     }
-
     SetStatusBarText()
-    MainStatusBar.SetText(Format("`t开始下载补丁文件：{} (节点: {}ms)", FileAction["filename"], g_BestLatency))
-
+    MainStatusBar.SetText(Format("`t开始下载补丁文件：{} ({})", FileAction["filename"], NodeText))
     try {
         req := DownloadAsync(TargetUrl, DestPath, OnFinishedCallback, OnProgressCallback)
-    } catch {
+    }
+    catch {
         return false
     }
-
-    while (!isDone) {
+    ; 超时兜底：回调丢失时不永久挂起
+    MaxWaitMs := 600000
+    StartWait := A_TickCount
+    while (!isDone && A_TickCount - StartWait < MaxWaitMs) {
         Sleep(50)
     }
-
+    if (!isDone)
+        hasError := true
     if (hasError || !FileExist(DestPath) || FileGetSize(DestPath) == 0)
         return false
-
     return true
 }
 
@@ -2744,35 +2759,28 @@ CheckBulletin(BulletinMap, OnComplete := "") {
 
 RefreshUi() {
     global BtnBrowse, BtnChinese, PicRefreshStatus, BtnReset, BtnRestore, BtnRepair, BtnScan, BtnUpdate, ComboServerList, EditInstallPath, g_ConfigCache, g_CurrentServer, g_InstallPath, g_IsPatching, g_IsSyncing, g_IsRefreshing, g_WindowsOffset, MainGui, PicPurple, PicSteam, Picdiag, TabCtrl, TextTipInfo
-
     ShowGameRunningTip := (!g_IsSyncing && IsGameProcessRunning())
-
     HasSteamUrl := (Type(g_CurrentServer) == "Map" && g_CurrentServer.Has("steam_url") && g_CurrentServer["steam_url"] != "")
     HasPurpleUrl := (Type(g_CurrentServer) == "Map" && g_CurrentServer.Has("purple_url") && g_CurrentServer["purple_url"] != "")
-
     IsSyncEnabled := (!g_IsSyncing && !g_IsPatching)
     IsSteamEnabled := (!g_IsSyncing && !g_IsPatching && HasSteamUrl)
     IsPurpleEnabled := (!g_IsSyncing && !g_IsPatching && HasPurpleUrl)
     IsSDiagEnabled := (!g_IsSyncing && !g_IsPatching)
     IsRefreshEnabled := (!g_IsSyncing && !g_IsPatching && !g_IsRefreshing)
-
     SyncImg := IsSyncEnabled ? ".\AutoHotkey\sync.png" : ".\AutoHotkey\syncdis.png"
     SteamImg := IsSteamEnabled ? ".\AutoHotkey\steam.png" : ".\AutoHotkey\steamdis.png"
     PurpleImg := IsPurpleEnabled ? ".\AutoHotkey\purple.png" : ".\AutoHotkey\purpledis.png"
     DiagImg := IsSDiagEnabled ? ".\AutoHotkey\diag.png" : ".\AutoHotkey\diagdis.png"
     RefreshImg := IsRefreshEnabled ? ".\AutoHotkey\refresh.png" : ".\AutoHotkey\refreshdis.png"
-
     SetPicControlBitmap(PicSync, SyncImg)
     SetPicControlBitmap(PicSteam, SteamImg)
     SetPicControlBitmap(PicPurple, PurpleImg)
     SetPicControlBitmap(Picdiag, DiagImg)
     SetPicControlBitmap(PicRefreshStatus, RefreshImg)
-
     if (TabCtrl.Value != 1) {
         TextTipInfo.Opt("+Hidden")
         return
     }
-
     try {
         if (ShowGameRunningTip) {
             TextTipInfo.Opt("-Hidden")
@@ -2804,7 +2812,6 @@ RefreshUi() {
     } finally {
         WinRedraw("ahk_id " MainGui.Hwnd)
     }
-
     if (g_IsPatching || g_IsSyncing) {
         BtnUpdate.Opt("+Disabled")
         BtnChinese.Opt("+Disabled")
@@ -2814,27 +2821,33 @@ RefreshUi() {
         BtnBrowse.Opt("+Disabled")
         BtnReset.Opt("+Disabled")
         ComboServerList.Opt("+Disabled")
-
         return
     }
-
     ComboServerList.Opt("-Disabled")
     BtnScan.Opt("-Disabled")
     BtnBrowse.Opt("-Disabled")
-
+    HasValidRepair := false
     if (Type(g_CurrentServer) == "Map" && g_CurrentServer.Has("repair_config")) {
+        RCList := g_CurrentServer["repair_config"]
+        if (Type(RCList) == "Array") {
+            for RCItem in RCList {
+                if (Type(RCItem) == "Map" && RCItem.Has("actions") && Type(RCItem["actions"]) == "Array" && RCItem["actions"].Length > 0) {
+                    HasValidRepair := true
+                    break
+                }
+            }
+        }
+    }
+    if (HasValidRepair) {
         BtnRepair.Opt("-Disabled")
     } else {
         BtnRepair.Opt("+Disabled")
     }
-
     if (!g_CurrentServer.Has("id"))
         return
-
     Info := GetLocalPatchInfo()
     IsPatched := Info["isPatched"]
     UpdateBranches := GetPatchUpdates(g_CurrentServer)
-
     if (UpdateBranches.Length > 0) {
         BtnUpdate.Opt("-Hidden")
         BtnUpdate.Opt("-Disabled")
@@ -2844,9 +2857,7 @@ RefreshUi() {
         BtnChinese.Opt("-Hidden")
         BtnChinese.Opt(IsPatched == 1 ? "+Disabled" : "-Disabled")
     }
-
     BtnRestore.Opt("-Disabled")
-
     if (EditInstallPath.Value) {
         BtnReset.Opt("-Disabled")
         if (UpdateBranches.Length > 0) {
@@ -3141,18 +3152,21 @@ GetLocalCachePath(Act) {
     global g_PatchesCacheDir
     FileNameOnly := (Type(Act) == "Map") ? SafeString(Act["filename"]) : SafeString(Act)
     FileNameOnly := LTrim(StrReplace(FileNameOnly, "/", "\"), "\")
-    return PathUtil.Normalize(A_ScriptDir . "\" . g_PatchesCacheDir . "\" . FileNameOnly)
+    PureName := ""
+    if (FileNameOnly != "")
+        SplitPath(FileNameOnly, &PureName)
+    if (PureName == "" || InStr(PureName, ".."))
+        return ""
+    return PathUtil.Normalize(A_ScriptDir . "\" . g_PatchesCacheDir . "\" . PureName)
 }
 
 NormalizeServerConfig(ServersArray) {
     SafeList := []
     if (Type(ServersArray) != "Array")
         return SafeList
-
     for Srv in ServersArray {
         if (Type(Srv) != "Map")
             continue
-
         SafeSrv := Map(
             "id", SafeNumber(SafeGet(Srv, "id", 1), 1),
             "name", SafeString(SafeGet(Srv, "name", "未知服务器"), "未知服务器"),
@@ -3165,7 +3179,6 @@ NormalizeServerConfig(ServersArray) {
             "patch_branches", [],
             "repair_config", []
         )
-
         Branches := SafeGet(Srv, "patch_branches", [])
         if (Type(Branches) == "Array") {
             for Br in Branches {
@@ -3185,30 +3198,41 @@ NormalizeServerConfig(ServersArray) {
                     for Act in Actions {
                         if (Type(Act) != "Map")
                             continue
-
                         RemoteFile := SafeString(SafeGet(Act, "remote_filename", ""))
-                        SplitPath(RemoteFile, &ExtractedName)
+                        ; SplitPath 对空串不赋值输出变量，必须先初始化防止整个 manifest 解析崩溃
+                        ExtractedName := ""
+                        if (RemoteFile != "")
+                            SplitPath(RemoteFile, &ExtractedName)
                         FileNameVal := SafeString(SafeGet(Act, "filename", ""))
                         if (FileNameVal == "")
                             FileNameVal := ExtractedName
-
+                        ActType := SafeString(SafeGet(Act, "type", "add"), "add")
+                        ; add/replace 必须带文件名；防路径穿越
+                        if ((ActType == "add" || ActType == "replace") && FileNameVal == "")
+                            continue
+                        if (InStr(FileNameVal, "\") || InStr(FileNameVal, "/") || InStr(FileNameVal, ".."))
+                            continue
+                        ; 完整 URL 直连，相对路径按仓库资源处理
+                        IsRemoteUrl := InStr(RemoteFile, "://") ? true : false
                         CleanRemoteUrl := StrReplace(RemoteFile, "\", "/")
-                        CleanRemoteUrl := RegExReplace(CleanRemoteUrl, "i)^https?://", "")
-                        CleanRemoteUrl := LTrim(CleanRemoteUrl, "/")
-
+                        if (!IsRemoteUrl) {
+                            CleanRemoteUrl := RegExReplace(CleanRemoteUrl, "i)^https?://", "")
+                            CleanRemoteUrl := LTrim(CleanRemoteUrl, "/")
+                        }
                         CleanTargetPath := StrReplace(SafeString(SafeGet(Act, "target_relative_path", "")), "/", "\")
                         CleanTargetPath := LTrim(CleanTargetPath, "\")
-                        if InStr(CleanTargetPath, "..")
+                        ; 空 target_relative_path 会导致 remove 动作误删安装根目录，必须拦截
+                        if (CleanTargetPath == "" || InStr(CleanTargetPath, ".."))
                             continue
-
                         SafeAct := Map(
-                            "type", SafeString(SafeGet(Act, "type", "add"), "add"),
+                            "type", ActType,
                             "filename", FileNameVal,
                             "remote_filename", CleanRemoteUrl,
                             "target_relative_path", CleanTargetPath,
-                            "file_md5", SafeString(SafeGet(Act, "file_md5", "")),
+                            "file_md5", StrLower(SafeString(SafeGet(Act, "file_md5", ""))),
                             "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0),
-                            "hide", SafeGet(Act, "hide", false)
+                            "hide", SafeGet(Act, "hide", false),
+                            "is_remote_url", IsRemoteUrl
                         )
                         SafeBr["actions"].Push(SafeAct)
                     }
@@ -3216,7 +3240,6 @@ NormalizeServerConfig(ServersArray) {
                 SafeSrv["patch_branches"].Push(SafeBr)
             }
         }
-
         RepairCfgs := SafeGet(Srv, "repair_config", [])
         if (Type(RepairCfgs) == "Array") {
             for RC in RepairCfgs {
@@ -3228,32 +3251,37 @@ NormalizeServerConfig(ServersArray) {
                     for Act in RCActions {
                         if (Type(Act) != "Map")
                             continue
-
                         RemoteFile := SafeString(SafeGet(Act, "remote_filename", ""))
-                        SplitPath(RemoteFile, &ExtractedName)
+                        ExtractedName := ""
+                        if (RemoteFile != "")
+                            SplitPath(RemoteFile, &ExtractedName)
                         FileNameVal := SafeString(SafeGet(Act, "filename", ""))
                         if (FileNameVal == "")
                             FileNameVal := ExtractedName
-
+                        ActType := SafeString(SafeGet(Act, "type", "add"), "add")
+                        if ((ActType == "add" || ActType == "replace") && FileNameVal == "")
+                            continue
+                        if (InStr(FileNameVal, "\") || InStr(FileNameVal, "/") || InStr(FileNameVal, ".."))
+                            continue
+                        IsRemoteUrl := InStr(RemoteFile, "://") ? true : false
                         CleanRemoteUrl := StrReplace(RemoteFile, "\", "/")
-                        if (!(InStr(CleanRemoteUrl, "http://") || InStr(CleanRemoteUrl, "https://"))) {
+                        if (!IsRemoteUrl) {
                             CleanRemoteUrl := RegExReplace(CleanRemoteUrl, "i)^https?://", "")
                             CleanRemoteUrl := LTrim(CleanRemoteUrl, "/")
                         }
-
                         CleanTargetPath := StrReplace(SafeString(SafeGet(Act, "target_relative_path", "")), "/", "\")
                         CleanTargetPath := LTrim(CleanTargetPath, "\")
-                        if InStr(CleanTargetPath, "..")
+                        if (CleanTargetPath == "" || InStr(CleanTargetPath, ".."))
                             continue
-
                         SafeAct := Map(
-                            "type", SafeString(SafeGet(Act, "type", "add"), "add"),
+                            "type", ActType,
                             "filename", FileNameVal,
-                            "remote_filename", RemoteFile,
+                            "remote_filename", CleanRemoteUrl,
                             "target_relative_path", CleanTargetPath,
-                            "file_md5", SafeString(SafeGet(Act, "file_md5", "")),
+                            "file_md5", StrLower(SafeString(SafeGet(Act, "file_md5", ""))),
                             "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0),
-                            "hide", SafeGet(Act, "hide", false)
+                            "hide", SafeGet(Act, "hide", false),
+                            "is_remote_url", IsRemoteUrl
                         )
                         SafeRC["actions"].Push(SafeAct)
                     }
@@ -3261,7 +3289,6 @@ NormalizeServerConfig(ServersArray) {
                 SafeSrv["repair_config"].Push(SafeRC)
             }
         }
-
         SafeList.Push(SafeSrv)
     }
     return SafeList
@@ -3419,18 +3446,18 @@ ShowMessageDialog(Text, Callback := "") {
 ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
     global g_CurrentServer, MainGui, g_IsPatching
 
-    DlgTitle := IsUpdateList ? "选择补丁来源" : "选择补丁来源"
+    DlgTitle := IsUpdateList ? "选择补丁" : "选择补丁"
     ChoiceGui := Gui("+Owner" . MainGui.Hwnd, DlgTitle)
     ChoiceGui.SetFont(, "Microsoft YaHei UI")
 
-    TipText := IsUpdateList ? "当前汉化补丁有更新。" : ("选择 AION2 " . g_CurrentServer["name"] . " 汉化补丁来源，不同来源游戏内翻译完成度可能不同。")
+    TipText := IsUpdateList ? "当前汉化补丁有更新。" : ("选择 AION2 " . g_CurrentServer["name"] . " 汉化补丁，不同补丁游戏内翻译完成度可能不同。")
     ChoiceGui.Add("Text", "x15 y15 w410 h25", TipText).SetFont("bold")
 
-    VerHeaderTitle := IsUpdateList ? "版本信息" : "版本信息"
+    VerHeaderTitle := IsUpdateList ? "版本" : "版本"
     LV := ChoiceGui.Add("ListView", "x15 y45 w420 h172 -Multi", [
-        "来源",
+        "补丁",
         VerHeaderTitle,
-        "补丁大小",
+        "大小",
         "更新时间"
     ])
     LV_ApplyExplorerTheme(LV)
@@ -4067,112 +4094,89 @@ GetPatchDiagnosticData() {
 
 ExecuteRepairConfig(ServerMap) {
     global g_IsPatching, g_ConfigCache, g_CurrentServer, g_InstallPath, g_ProjectName, MainStatusBar
-
     if (!g_InstallPath || !DirExist(g_InstallPath)) {
         ShowMessageDialog("请先确认 AION2 游戏安装目录。")
         return
     }
-
     if (Type(ServerMap) != "Map" || !ServerMap.Has("repair_config")) {
         ShowMessageDialog("当前服务器未配置修复选项。")
         return
     }
-
     RepairConfigs := ServerMap["repair_config"]
     if (Type(RepairConfigs) != "Array" || RepairConfigs.Length == 0) {
         ShowMessageDialog("未发现有效的修复配置。")
         return
     }
-
     g_IsPatching := true
     RefreshUi()
-
     try {
-
         KillProcessByFullPath()
-
         FirstConfig := RepairConfigs[1]
         if (!FirstConfig.Has("actions") || Type(FirstConfig["actions"]) != "Array") {
             throw Error("修复配置格式错误：缺少 actions 动作数组。")
         }
-
         ActionsArray := FirstConfig["actions"]
         if (ActionsArray.Length == 0) {
             throw Error("修复配置中未包含任何执行动作。")
         }
-
         LocalCacheRootDir := PathUtil.Normalize(A_ScriptDir . "\patches")
         if !DirExist(LocalCacheRootDir)
             DirCreate(LocalCacheRootDir)
-
         RepairCacheDir := PathUtil.Normalize(LocalCacheRootDir . "\repair")
         if !DirExist(RepairCacheDir)
             DirCreate(RepairCacheDir)
-
         SetStatusBarText()
         MainStatusBar.SetText("`t正在检查修复文件的本地缓存与 MD5…")
-
+        ; 第一循环：检查缓存，命中 MD5 则跳过下载（保留原版缓存复用逻辑）
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             ActType := SafeGet(Act, "type", "add")
-
             if ((ActType != "replace" && ActType != "add") || !Act.Has("remote_filename") || !Act["remote_filename"])
                 continue
             if (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e")
                 continue
-
-            LocalCacheFile := PathUtil.Normalize(RepairCacheDir . "\" . Act["filename"])
+            LocalCacheFile := GetRepairCachePath(Act)
             ExpectedMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
             RemoteFileUrl := Act["remote_filename"]
-
             NeedsDownload := false
             if (!FileExist(LocalCacheFile)) {
                 NeedsDownload := true
             } else if (ExpectedMd5 != "" && HashFileMd5(LocalCacheFile) != ExpectedMd5) {
                 NeedsDownload := true
             }
-
             if (NeedsDownload) {
                 SetStatusBarText("`t正在下载修复文件：" . Act["filename"])
-
                 SplitPath(LocalCacheFile, &SafeFilename)
                 RandomSuffix := A_TickCount . "_" . Random(1000, 9999)
                 TmpFile := PathUtil.Normalize(A_Temp . "\" . SafeFilename . "_" . RandomSuffix . ".tmp")
                 if FileExist(TmpFile)
                     FileDelete(TmpFile)
-
                 DownloadSuccess := DownloadDirectFileAsync(RemoteFileUrl, TmpFile, Act)
-
                 if (!DownloadSuccess) {
                     if FileExist(TmpFile)
                         FileDelete(TmpFile)
                     throw Error("修复文件 [" . Act["filename"] . "] 下载失败。")
                 }
-
                 if (ExpectedMd5 != "" && HashFileMd5(TmpFile) != ExpectedMd5) {
                     if FileExist(TmpFile)
                         FileDelete(TmpFile)
                     throw Error("文件 [" . Act["filename"] . "] MD5 校验不匹配，修复中止。")
                 }
-
                 if FileExist(LocalCacheFile)
                     FileDelete(LocalCacheFile)
                 FileMove(TmpFile, LocalCacheFile, 1)
             }
         }
-
+        ; 第二循环：执行动作（remove/delete/add/replace/run 五种类型完整覆盖）
         FailedFiles := []
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             RelPath := SafeGet(Act, "target_relative_path", "")
-
             if (RelPath == "" || InStr(RelPath, ".."))
                 throw Error("非法配置：路径包含非法相对级别跳转 [" . RelPath . "]")
-
             ActType := SafeString(SafeGet(Act, "type", "add"))
             FinalPath := ResolveTargetPath(RelPath)
             SplitPath(FinalPath, , &FDir)
-
             try {
                 switch ActType {
                     case "remove", "delete":
@@ -4185,11 +4189,11 @@ ExecuteRepairConfig(ServerMap) {
                                 DirCreate(FDir)
                             WriteFileAtomic(FinalPath, "")
                         } else {
-                            LocalCacheFile := PathUtil.Normalize(RepairCacheDir . "\" . Act["filename"])
+                            ; 替换点 2：原版硬编码改为 GetRepairCachePath
+                            LocalCacheFile := GetRepairCachePath(Act)
                             if FileExist(LocalCacheFile) {
                                 if (FDir != "" && !DirExist(FDir))
                                     DirCreate(FDir)
-
                                 FileCopy(LocalCacheFile, FinalPath, 1)
                             } else {
                                 throw Error("未找到本地缓存文件: " . Act["filename"])
@@ -4205,13 +4209,11 @@ ExecuteRepairConfig(ServerMap) {
                 FailedFiles.Push(RelPath)
             }
         }
-
         if (FailedFiles.Length > 0) {
             throw Error("部分文件修复替换失败，可能被其他进程占用。建议关闭游戏后重试。")
         }
-
+        ; 重置当前安装路径的全部 Profile 汉化状态（保留原版逻辑）
         NormalizedInstallPath := PathUtil.Normalize(g_InstallPath)
-
         for KeyName, ConfigObj in g_ConfigCache.OwnProps() {
             if (SubStr(KeyName, 1, 8) == "Profile_" && Type(ConfigObj) == "Object") {
                 if (ConfigObj.HasOwnProp("InstallPath") && ConfigObj.InstallPath != "") {
@@ -4224,7 +4226,7 @@ ExecuteRepairConfig(ServerMap) {
             }
         }
         SaveAllConfig()
-
+        ; 清理当前安装路径的全部备份目录（保留原版逻辑）
         BackupBaseDir := PathUtil.Normalize(A_ScriptDir . "\rawBackup")
         if DirExist(BackupBaseDir) {
             loop files, BackupBaseDir . "\*", "D" {
@@ -4241,7 +4243,6 @@ ExecuteRepairConfig(ServerMap) {
                 }
             }
         }
-
         SetStatusBarText()
         ShowMessageDialog("本地语言环境修复成功！`r`n`r`n已恢复至游戏默认语言。")
     } catch Error as Err {
@@ -4250,9 +4251,26 @@ ExecuteRepairConfig(ServerMap) {
     }
 }
 
+; ==============================================================================
+; 修复缓存路径（与 GetLocalCachePath 对称：纯文件名防穿越 + Normalize）
+; 注意：如果你的全局变量名是 g_RepairCacheDir，请同步修改 global 行
+; ==============================================================================
+GetRepairCachePath(Act) {
+    global g_RepairCacheDir
+    FileNameOnly := LTrim(StrReplace(SafeString(Act["filename"]), "/", "\"), "\")
+    PureName := ""
+    if (FileNameOnly != "")
+        SplitPath(FileNameOnly, &PureName)
+    if (PureName == "" || InStr(PureName, ".."))
+        return ""
+    return PathUtil.Normalize(A_ScriptDir . "\" . g_RepairCacheDir . "\" . PureName)
+}
+
 DownloadDirectFileAsync(DirectUrl, DestPath, FileAction) {
     global MainStatusBar
+    TargetUrl := ResolveRemoteDownloadUrl(DirectUrl)
     TotalBytes := SafeNumber(FileAction["file_size"], 0)
+    ParentDir := ""
     SplitPath(DestPath, , &ParentDir)
     if (ParentDir != "" && !DirExist(ParentDir))
         try DirCreate(ParentDir)
@@ -4281,13 +4299,18 @@ DownloadDirectFileAsync(DirectUrl, DestPath, FileAction) {
     SetStatusBarText()
     MainStatusBar.SetText(Format("`t开始下载修复文件：{}", FileAction["filename"]))
     try {
-        req := DownloadAsync(DirectUrl, DestPath, OnFinishedCallback, OnProgressCallback)
-    } catch {
+        req := DownloadAsync(TargetUrl, DestPath, OnFinishedCallback, OnProgressCallback)
+    }
+    catch {
         return false
     }
-    while (!isDone) {
+    MaxWaitMs := 600000
+    StartWait := A_TickCount
+    while (!isDone && A_TickCount - StartWait < MaxWaitMs) {
         Sleep(50)
     }
+    if (!isDone)
+        hasError := true
     if (hasError || !FileExist(DestPath) || FileGetSize(DestPath) == 0)
         return false
     return true
