@@ -4,11 +4,12 @@
 #Include ".\AutoHotkey\Lib\WinHttpRequest.ahk"
 #Include ".\AutoHotkey\lib\DownloadAsync.ahk"
 #Include ".\AutoHotkey\lib\JSON.ahk"
+#Include ".\AutoHotkey\lib\DeltaApply.ahk"
 ;@Ahk2Exe-SetName AION2 Chs Patch
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
 ;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.1.7.0
+;@Ahk2Exe-SetVersion 2.2.0.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
@@ -66,9 +67,9 @@ UniqueInstance.Ensure(Map(
 ; ==============================================================================
 
 global g_ProjectName := "AION2 Chs Patch"
-global g_ProjectNameSC := "AION2 一键汉化工具"
-global g_CurrentAppVersion := "2.1.7.0"
-global g_CurrentAppVersionString := "2.1.7"
+global g_ProjectNameSC := "AION2 免费一键汉化工具"
+global g_CurrentAppVersion := "2.2.0.0"
+global g_CurrentAppVersionString := "2.2.0.0"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 
 global g_ConfigFile := "config.ini"
@@ -109,6 +110,7 @@ global g_ConfigCache := {
     }
 }
 global g_DialogCallbacks := Map()
+global g_DeltaTargetCheckCache := Map()
 global g_IsPatching := false
 global g_IsSyncing := false
 global g_IsRefreshing := false
@@ -418,6 +420,7 @@ g_DefaultServers := NormalizeServerConfig([
                     Map(
                         "type", "add",
                         "filename", "bg_pakchunk999999-Windows_0_P.pak",
+                        "file_name", "bg_pakchunk999999-Windows_0_P.pak",
                         "remote_filename", "patches/bg_pakchunk999999-Windows_0_P.pak",
                         "target_relative_path", "Aion2\Content\Paks\pakchunk999999-Windows_0_P.pak",
                         "file_md5", "c13da4af416c1ff7e29b4177dde437e8",
@@ -1591,36 +1594,40 @@ HandleChineseBranchSelected(SelectedBranch) {
 ExecuteChinesePatch(PatchBranch, IsUpdate := false) {
     try {
         KillProcessByFullPath()
-
         if (IsUpdate) {
             DoRestorePatchInternal(true)
         }
-
         ActionsArray := PatchBranch["actions"]
         if (ActionsArray.Length == 0) {
             ShowMessageDialog(IsUpdate ? "更新汉化补丁操作执行失败：`r`n`r`n未发现有效的汉化补丁执行方案。" : "未发现有效的汉化补丁执行方案。")
             return
         }
-
         BranchId := PatchBranch["id"]
+        ; ── 增量基线预检（只读）：目标文件 MD5 计入缓存供增量匹配复用；
+        ;    仅当出现任何已知来源（增量基线/官方原版/本机历史补丁）都无法
+        ;    解释的文件状态时才打断流程（MsgId 1006），正常情况零弹窗
+        SetStatusBarText("正在校验本地补丁文件基线…")
+        Anomalies := PrecheckPatchBranch(ActionsArray)
+        SetStatusBarText()
+        if (Anomalies.Length > 0) {
+            ContextMap := Map("branch", PatchBranch, "actions", ActionsArray, "branchId", BranchId, "isUpdate", IsUpdate)
+            ShowDeltaMismatchDialog(Anomalies, ContextMap)
+            return
+        }
         HasAnyInstalled := false
-
         for Act in ActionsArray {
             RelPath := SafeGet(Act, "target_relative_path", "")
             if InStr(RelPath, "..")
                 continue
-
             ActType := Act.Has("type") ? Act["type"] : "add"
             TargetMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
-
             if (ActType != "add" && ActType != "replace" && ActType != "run")
                 continue
-
             TargetPath := ResolveTargetPath(RelPath)
-
             if FileExist(TargetPath) {
                 if (ActType == "replace") {
-                    if (TargetMd5 != "" && HashFileMd5(TargetPath) == TargetMd5) {
+                    ; 复用预检 MD5 缓存，避免 34MB 文件二次哈希
+                    if (TargetMd5 != "" && GetLocalTargetMd5Cached(TargetPath) == TargetMd5) {
                         HasAnyInstalled := true
                         break
                     }
@@ -1630,7 +1637,6 @@ ExecuteChinesePatch(PatchBranch, IsUpdate := false) {
                 }
             }
         }
-
         if (HasAnyInstalled && !IsUpdate) {
             ContextMap := Map("branch", PatchBranch, "actions", ActionsArray, "branchId", BranchId, "isUpdate", IsUpdate)
             ShowConfirmDialog("检测到汉化补丁文件，是否直接覆盖？", (IsConfirmed) => HandleOverlapConfirmation(IsConfirmed, ContextMap))
@@ -1662,93 +1668,78 @@ GetLanguageDisplayName(Code) {
 
 ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
     global g_ConfigCache, g_CurrentServer, g_InstallPath, g_IsPatching, g_PatchesCacheDir, g_ProjectName, MainStatusBar
-
+    DeltaTempFiles := []
     try {
         ServerId := g_CurrentServer.Has("id") ? g_CurrentServer["id"] : "default"
         NormalizedInstallPath := PathUtil.Normalize(g_InstallPath)
-
         ProfileKey := GetProfileKey(ServerId, NormalizedInstallPath, BranchId)
         BackupRootDir := GetBackupRootDir(ServerId, NormalizedInstallPath, BranchId)
         BackupTextFile := A_ScriptDir . "\rawBackup\" . g_ProjectName . " 备份文件夹.txt"
-
         LocalCacheRootDir := PathUtil.Normalize(A_ScriptDir . "\" . g_PatchesCacheDir)
         if !DirExist(LocalCacheRootDir)
             DirCreate(LocalCacheRootDir)
-
         TempDownloadList := Map()
         SetStatusBarText()
         MainStatusBar.SetText("`t正在检查本地缓存的文件 MD5…")
         AllLocalCacheValid := true
-
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             ActType := SafeGet(Act, "type", "add")
             if (ActType != "add" && ActType != "replace" && ActType != "run") || (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e")
                 continue
-
             LocalCacheFile := GetLocalCachePath(Act)
-            KeyName := Act["remote_filename"]
-
+            KeyName := Act["remote_file_name"]
             if (FileExist(LocalCacheFile) && Act["file_md5"] != "" && HashFileMd5(LocalCacheFile) == Act["file_md5"]) {
                 TempDownloadList[KeyName] := Map("src", LocalCacheFile, "fileAction", Act)
             } else {
                 AllLocalCacheValid := false
             }
         }
-
         if (!AllLocalCacheValid)
             SelectFastestMirrorNode()
         else
             SetStatusBarText("本地缓存全部校验通过，已跳过网络下载。")
-
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             ActType := SafeGet(Act, "type", "add")
             if (ActType != "add" && ActType != "replace" && ActType != "run") || (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e")
                 continue
-
-            KeyName := Act["remote_filename"]
+            KeyName := Act["remote_file_name"]
             if TempDownloadList.Has(KeyName)
                 continue
-
-            RemoteFileUrl := Act["remote_filename"]
+            ; ── 增量优先：replace 动作尝试基线匹配的增量包，失败静默回退全量 ──
+            if (ActType == "replace" && TryApplyDeltaForAction(Act, KeyName, TempDownloadList, DeltaTempFiles)) {
+                SetStatusBarText("文件 [" . Act["file_name"] . "] 已通过增量补丁应用完成。")
+                continue
+            }
+            RemoteFileUrl := Act["remote_file_name"]
             LocalCacheFile := GetLocalCachePath(Act)
-
             SplitPath(LocalCacheFile, &SafeFilename, , &SafeExt)
             RandomSuffix := A_TickCount . "_" . Random(1000, 9999)
             TmpFile := PathUtil.Normalize(A_Temp . "\" . SafeFilename . "_" . RandomSuffix . ".tmp")
             if FileExist(TmpFile)
                 FileDelete(TmpFile)
-
             if (!DownloadPatchFileAsync(RemoteFileUrl, TmpFile, Act)) {
                 if FileExist(TmpFile)
                     FileDelete(TmpFile)
-                throw Error("汉化补丁文件 [" . Act["filename"] . "] 下载失败。")
+                throw Error("汉化补丁文件 [" . Act["file_name"] . "] 下载失败。")
             }
-
             if (Act["file_md5"] != "" && HashFileMd5(TmpFile) != Act["file_md5"]) {
                 if FileExist(TmpFile)
                     FileDelete(TmpFile)
-                throw Error("文件 [" . Act["filename"] . "] MD5 不匹配，汉化补丁文件下载失败。")
+                throw Error("文件 [" . Act["file_name"] . "] MD5 不匹配，汉化补丁文件下载失败。")
             }
-
             if FileExist(LocalCacheFile)
                 FileDelete(LocalCacheFile)
             FileMove(TmpFile, LocalCacheFile, 1)
-
-            SetStatusBarText("文件 [" . Act["filename"] . "] 下载并校验完成。")
+            SetStatusBarText("文件 [" . Act["file_name"] . "] 下载并校验完成。")
             TempDownloadList[KeyName] := Map("src", LocalCacheFile, "fileAction", Act)
         }
-
         if !DirExist(BackupRootDir)
             DirCreate(BackupRootDir)
-
-        TipText := "AION2 Chs Patch 备份文件夹，删除之前先撤销汉化。`r`n`r`n如果语言文件丢失导致错乱，在 PURPLE · Steam 修复文件。" .
-            "`r`nPURPLE : AION2 - 游戏设置 - 检查文件；" .
-            "`r`nSteam : AION2 - 属性 - 已安装的文件 - 验证游戏文件的完整性；"
+        TipText := "AION2 Chs Patch 备份文件夹，删除之前先撤销汉化。`r`n`r`n如果语言文件丢失导致错乱，在 PURPLE · Steam 修复文件。" . "`r`nPURPLE : AION2 - 游戏设置 - 检查文件；" . "`r`nSteam : AION2 - 属性 - 已安装的文件 - 验证游戏文件的完整性；"
         if !FileExist(BackupTextFile)
             FileAppend(TipText, BackupTextFile, "UTF-8-RAW")
-
         ManifestMap := Map(
             "server_id", ServerId,
             "branch_id", BranchId,
@@ -1757,23 +1748,18 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
             "actions", ActionsArray
         )
         WriteFileAtomic(BackupRootDir . "\backup_manifest.json", JSON.stringify(ManifestMap))
-
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             RelPath := Act["target_relative_path"]
-
             if InStr(RelPath, "..")
                 throw Error("非法配置：路径包含非法相对级别跳转 [" . RelPath . "]")
-
             FinalPath := ResolveTargetPath(RelPath)
             BackupPath := PathUtil.Normalize(BackupRootDir . "\" . RelPath)
             SplitPath(FinalPath, , &FDir)
             SplitPath(BackupPath, , &BDir)
-
             if (Act["type"] == "remove") {
                 if FileExist(FinalPath)
                     FileDelete(FinalPath)
-
             } else if (Act["type"] == "delete") {
                 if FileExist(FinalPath) {
                     if (BDir != "" && !DirExist(BDir))
@@ -1782,12 +1768,10 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
                         FileCopy(FinalPath, BackupPath, 1)
                     FileDelete(FinalPath)
                 }
-
             } else if (Act["type"] == "add" || Act["type"] == "replace" || Act["type"] == "run") {
                 if (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e") {
                     if (FDir != "" && !DirExist(FDir))
                         DirCreate(FDir)
-
                     if (Act["type"] == "replace" && FileExist(FinalPath)) {
                         if (BDir != "" && !DirExist(BDir))
                             DirCreate(BDir)
@@ -1797,11 +1781,10 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
                     }
                     WriteFileAtomic(FinalPath, "")
                 } else {
-                    KeyName := Act["remote_filename"]
+                    KeyName := Act["remote_file_name"]
                     if (TempDownloadList.Has(KeyName)) {
                         if (FDir != "" && !DirExist(FDir))
                             DirCreate(FDir)
-
                         if (Act["type"] == "replace" && FileExist(FinalPath)) {
                             if (BDir != "" && !DirExist(BDir))
                                 DirCreate(BDir)
@@ -1809,15 +1792,13 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
                                 FileCopy(FinalPath, BackupPath, 1)
                             }
                         }
-
                         FileCopy(TempDownloadList[KeyName]["src"], FinalPath, 1)
                     }
                 }
             }
         }
-
+        CleanupDeltaTempFiles(DeltaTempFiles)
         LaunchRunActions(ActionsArray)
-
         g_ConfigCache.%ProfileKey% := {
             ServerID: ServerId,
             BranchID: BranchId,
@@ -1827,7 +1808,6 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
             LocalPatchBranchID: BranchId
         }
         SaveAllConfig()
-
         SetStatusBarText()
         LangName := GetLanguageDisplayName(PatchBranch.Has("target_language") ? PatchBranch["target_language"] : "")
         if (LangName == "")
@@ -1836,10 +1816,9 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
         SuccMsg := IsUpdate ? "汉化补丁已更新至最新版本。`r`n`r`n更新完成" . "，游戏内语言选择 " . TempText : "汉化补丁文件已成功释放至游戏目录。`r`n`r`n汉化完成" . "，游戏内语言选择 " . TempText
         ShowMessageDialog(SuccMsg)
     } catch Error as Err {
+        CleanupDeltaTempFiles(DeltaTempFiles)
         SetStatusBarText()
-        FailMsg := IsUpdate ? ("更新汉化补丁操作执行失败：`r`n`r`n" . Err.Message . "`r`n`r`n建议在 PURPLE 或 Steam 中执行文件完整性校验。")
-            : ("汉化操作执行失败：`r`n`r`n" . Err.Message . "`r`n`r`n建议在 PURPLE 或 Steam 中执行文件完整性校验。")
-
+        FailMsg := IsUpdate ? ("更新汉化补丁操作执行失败：`r`n`r`n" . Err.Message . "`r`n`r`n建议在 PURPLE 或 Steam 中执行文件完整性校验。") : ("汉化操作执行失败：`r`n`r`n" . Err.Message . "`r`n`r`n建议在 PURPLE 或 Steam 中执行文件完整性校验。")
         ShowMessageDialog(FailMsg)
     }
 }
@@ -2721,19 +2700,17 @@ DownloadPatchFileAsync(RemoteFileUrl, DestPath, FileAction) {
             TotalBytes := total
         CurrentSizeStr := FormatFileSize(downloaded)
         TotalStr := (TotalBytes > 0) ? FormatFileSize(TotalBytes) : "未知大小"
-        StatusText := Format("`t正在下载补丁文件：{} [{} / {}] ({})", FileAction["filename"], CurrentSizeStr, TotalStr, NodeText)
+        StatusText := Format("`t正在下载补丁文件：{} [{} / {}] ({})", FileAction["file_name"], CurrentSizeStr, TotalStr, NodeText)
         SetStatusBarText()
         MainStatusBar.SetText(StatusText)
     }
     SetStatusBarText()
-    MainStatusBar.SetText(Format("`t开始下载补丁文件：{} ({})", FileAction["filename"], NodeText))
+    MainStatusBar.SetText(Format("`t开始下载补丁文件：{} ({})", FileAction["file_name"], NodeText))
     try {
         req := DownloadAsync(TargetUrl, DestPath, OnFinishedCallback, OnProgressCallback)
-    }
-    catch {
+    } catch {
         return false
     }
-    ; 超时兜底：回调丢失时不永久挂起
     MaxWaitMs := 600000
     StartWait := A_TickCount
     while (!isDone && A_TickCount - StartWait < MaxWaitMs) {
@@ -2867,7 +2844,7 @@ RefreshUi() {
             MainGui.Move(, , , 488 + g_WindowsOffset.h)
         }
     } finally {
-        WinRedraw("ahk_id " MainGui.Hwnd)
+        try WinRedraw("ahk_id " MainGui.Hwnd)
     }
     if (g_IsPatching || g_IsSyncing) {
         BtnUpdate.Opt("+Disabled")
@@ -3207,7 +3184,15 @@ SafeIniWrite(Value, Filename, Section, Key) {
 
 GetLocalCachePath(Act) {
     global g_PatchesCacheDir
-    FileNameOnly := (Type(Act) == "Map") ? SafeString(Act["filename"]) : SafeString(Act)
+    FileNameOnly := ""
+    if (Type(Act) == "Map") {
+        if (Act.Has("file_name"))
+            FileNameOnly := SafeString(Act["file_name"])
+        else if (Act.Has("filename"))
+            FileNameOnly := SafeString(Act["filename"])
+    } else {
+        FileNameOnly := SafeString(Act)
+    }
     FileNameOnly := LTrim(StrReplace(FileNameOnly, "/", "\"), "\")
     PureName := ""
     if (FileNameOnly != "")
@@ -3255,14 +3240,8 @@ NormalizeServerConfig(ServersArray) {
                     for Act in Actions {
                         if (Type(Act) != "Map")
                             continue
-                        RemoteFile := SafeString(SafeGet(Act, "remote_filename", ""))
-                        ; SplitPath 对空串不赋值输出变量，必须先初始化防止整个 manifest 解析崩溃
-                        ExtractedName := ""
-                        if (RemoteFile != "")
-                            SplitPath(RemoteFile, &ExtractedName)
-                        FileNameVal := SafeString(SafeGet(Act, "filename", ""))
-                        if (FileNameVal == "")
-                            FileNameVal := ExtractedName
+                        RemoteFile := ExtractActionRemoteFile(Act)
+                        FileNameVal := ExtractActionFileName(Act, RemoteFile)
                         ActType := SafeString(SafeGet(Act, "type", "add"), "add")
                         ; add/replace 必须带文件名；防路径穿越
                         if ((ActType == "add" || ActType == "replace") && FileNameVal == "")
@@ -3281,15 +3260,18 @@ NormalizeServerConfig(ServersArray) {
                         ; 空 target_relative_path 会导致 remove 动作误删安装根目录，必须拦截
                         if (CleanTargetPath == "" || InStr(CleanTargetPath, ".."))
                             continue
+                        ActMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
+                        ActSize := SafeNumber(SafeGet(Act, "file_size", 0), 0)
                         SafeAct := Map(
                             "type", ActType,
-                            "filename", FileNameVal,
-                            "remote_filename", CleanRemoteUrl,
+                            "file_name", FileNameVal,
+                            "remote_file_name", CleanRemoteUrl,
                             "target_relative_path", CleanTargetPath,
-                            "file_md5", StrLower(SafeString(SafeGet(Act, "file_md5", ""))),
-                            "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0),
+                            "file_md5", ActMd5,
+                            "file_size", ActSize,
                             "hide", SafeGet(Act, "hide", false),
-                            "is_remote_url", IsRemoteUrl
+                            "is_remote_url", IsRemoteUrl,
+                            "delta_patch_info", ParseDeltaPatchInfo(ActMd5, ActSize, SafeGet(Act, "delta_patch_info", ""))
                         )
                         SafeBr["actions"].Push(SafeAct)
                     }
@@ -3308,13 +3290,8 @@ NormalizeServerConfig(ServersArray) {
                     for Act in RCActions {
                         if (Type(Act) != "Map")
                             continue
-                        RemoteFile := SafeString(SafeGet(Act, "remote_filename", ""))
-                        ExtractedName := ""
-                        if (RemoteFile != "")
-                            SplitPath(RemoteFile, &ExtractedName)
-                        FileNameVal := SafeString(SafeGet(Act, "filename", ""))
-                        if (FileNameVal == "")
-                            FileNameVal := ExtractedName
+                        RemoteFile := ExtractActionRemoteFile(Act)
+                        FileNameVal := ExtractActionFileName(Act, RemoteFile)
                         ActType := SafeString(SafeGet(Act, "type", "add"), "add")
                         if ((ActType == "add" || ActType == "replace") && FileNameVal == "")
                             continue
@@ -3332,13 +3309,14 @@ NormalizeServerConfig(ServersArray) {
                             continue
                         SafeAct := Map(
                             "type", ActType,
-                            "filename", FileNameVal,
-                            "remote_filename", CleanRemoteUrl,
+                            "file_name", FileNameVal,
+                            "remote_file_name", CleanRemoteUrl,
                             "target_relative_path", CleanTargetPath,
                             "file_md5", StrLower(SafeString(SafeGet(Act, "file_md5", ""))),
                             "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0),
                             "hide", SafeGet(Act, "hide", false),
-                            "is_remote_url", IsRemoteUrl
+                            "is_remote_url", IsRemoteUrl,
+                            "delta_patch_info", []
                         )
                         SafeRC["actions"].Push(SafeAct)
                     }
@@ -3502,26 +3480,19 @@ ShowMessageDialog(Text, Callback := "") {
 
 ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
     global g_CurrentServer, MainGui, g_IsPatching
-
-    DlgTitle := IsUpdateList ? "选择补丁" : "选择补丁"
-    ChoiceGui := Gui("+Owner" . MainGui.Hwnd, DlgTitle)
+    ChoiceGui := Gui("+Owner" . MainGui.Hwnd, "选择补丁")
     ChoiceGui.SetFont(, "Microsoft YaHei UI")
-
     TipText := IsUpdateList ? "当前汉化补丁有更新。" : ("选择 AION2 " . g_CurrentServer["name"] . " 汉化补丁，不同补丁游戏内翻译完成度可能不同。")
-    ChoiceGui.Add("Text", "x15 y15 w410 h25", TipText).SetFont("bold")
-
-    VerHeaderTitle := IsUpdateList ? "版本" : "版本"
-    LV := ChoiceGui.Add("ListView", "x15 y45 w420 h172 -Multi", [
-        "补丁",
-        VerHeaderTitle,
-        "大小",
+    ChoiceGui.Add("Text", "x15 y15 w490 h25", TipText).SetFont("bold")   ; w410 → w490
+    LV := ChoiceGui.Add("ListView", "x15 y45 w490 h172 -Multi", [
+        "补丁信息",
+        "版本",
+        "文件大小",
         "更新时间"
-    ])
+    ])   ; w420 → w490；VerHeaderTitle 两分支相同，直接写"版本"
     LV_ApplyExplorerTheme(LV)
-
     for Index, Item in Branches {
         BranchObj := IsUpdateList ? Item.Branch : Item
-
         TsVal := SafeGet(BranchObj, "release_timestamp", 0)
         ReleaseTime := "未知"
         if (IsNumber(TsVal) && TsVal > 0) {
@@ -3529,51 +3500,24 @@ ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
                 ReleaseTime := FormatTime(DateAdd("19700101000000", TsVal + DateDiff(A_Now, A_NowUTC, "Seconds"), "Seconds"), "yyyy-MM-dd HH:mm:ss")
             }
         }
-
         if (IsUpdateList) {
             VerStr := Item.LocalVersion . " -> " . Item.LatestVersion
         } else {
             VerStr := BranchObj.Has("latest_patch_version") ? SafeString(BranchObj["latest_patch_version"]) : "1.0.0.0"
         }
-
         Src := BranchObj.Has("source") ? SafeString(BranchObj["source"]) : "default"
-
-        TotalSize := 0
-        SeenFileMd5 := Map()
-        if (BranchObj.Has("actions") && Type(BranchObj["actions"]) == "Array") {
-            for Act in BranchObj["actions"] {
-                ActType := Act.Has("type") ? Act["type"] : "add"
-                if (ActType != "add" && ActType != "replace" && ActType != "run")
-                    continue
-                ActMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
-                if (ActMd5 != "") {                          ; 有 MD5 的按 MD5 去重
-                    if (SeenFileMd5.Has(ActMd5))
-                        continue
-                    SeenFileMd5[ActMd5] := true
-                }
-                TotalSize += SafeNumber(SafeGet(Act, "file_size", 0), 0)   ; 无 MD5（run 等）照常计入
-            }
-        }
-        PatchSizeStr := FormatFileSize(TotalSize)
-
+        PatchSizeStr := GetBranchSizeDisplayText(BranchObj)
         RowNumber := LV.Add("", Src, VerStr, PatchSizeStr, ReleaseTime)
         LV_SetItemLParam(LV.Hwnd, RowNumber, Index)
     }
-
-    LV.ModifyCol(1, "AutoHdr")
-    LV.ModifyCol(2, "AutoHdr")
-    LV.ModifyCol(3, "AutoHdr")
-    LV.ModifyCol(4, "AutoHdr")
-
+    LV_AutoSizeAll(LV)
     ConfirmBtnText := IsUpdateList ? "确认更新" : "确认"
-    BtnCancel := ChoiceGui.Add("Button", "x352 y232 w84 h30", "取消")
-    BtnConfirm := ChoiceGui.Add("Button", "x239 y232 w100 h30 +Disabled", ConfirmBtnText)
-
+    BtnCancel := ChoiceGui.Add("Button", "x422 y232 w84 h30", "取消")      ; x352 → x422
+    BtnConfirm := ChoiceGui.Add("Button", "x309 y232 w100 h30 +Disabled", ConfirmBtnText)   ; x239 → x309
     LV.OnEvent("ItemSelect", OnLVItemSelect)
     BtnConfirm.OnEvent("Click", (*) => HandleSubmit(1))
     BtnCancel.OnEvent("Click", (*) => HandleSubmit(0))
     ChoiceGui.OnEvent("Close", (*) => HandleSubmit(0))
-
     OnLVItemSelect(GuiCtrl, Item, Selected) {
         if (GuiCtrl.GetNext(0) > 0) {
             BtnConfirm.Opt("-Disabled")
@@ -3582,13 +3526,11 @@ ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
             BtnConfirm.Opt("+Disabled")
         }
     }
-
     sortState := {
         col: 0,
         desc: false
     }
     LV.OnEvent("ColClick", SortListView.Bind(sortState))
-
     SortListView(state, Ctrl, Column) {
         if (state.col == Column) {
             state.desc := !state.desc
@@ -3605,11 +3547,9 @@ ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
             LV_SetHeaderSortArrow(Ctrl, Column, state.desc)
         }
     }
-
     HandleSubmit(IsConfirmed) {
         if (IsConfirmed && !BtnConfirm.Enabled)
             return
-
         SelectedBranch := ""
         if (IsConfirmed == 1) {
             RowNumber := LV.GetNext(0)
@@ -3630,12 +3570,10 @@ ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
             ChoiceGui.Destroy()
             RefreshUi()
         }
-
         if (Callback)
             Callback(SelectedBranch)
     }
-
-    ChoiceGui.Show("w450 h275")
+    ChoiceGui.Show("w520 h275")   ; w450 → w520
     MainGui.Opt("+Disabled")
 }
 
@@ -3644,13 +3582,14 @@ ShowMultiPathDialog(ValidGames, Callback := "") {
 
     ChoiceGui := Gui("+Owner" . MainGui.Hwnd, "选择游戏目录")
     ChoiceGui.SetFont(, "Microsoft YaHei UI")
-    ChoiceGui.Add("Text", "x15 y15 w410 h25", "选择 AION2 " . g_CurrentServer["name"] . "安装目录：")
+    ChoiceGui.Add("Text", "x15 y15 w490 h25", "选择 AION2 " . g_CurrentServer["name"] . " 安装目录：")
 
-    LV := ChoiceGui.Add("ListView", "x15 y45 w420 h172 -Multi", [
+    LV := ChoiceGui.Add("ListView", "x15 y45 w490 h172 -Multi", [
         "名称",
         "安装目录",
         "查找方式"
     ])
+
     LV_ApplyExplorerTheme(LV)
 
     for Index, Game in ValidGames {
@@ -3667,12 +3606,10 @@ ShowMultiPathDialog(ValidGames, Callback := "") {
         LV_SetItemLParam(LV.Hwnd, RowNumber, Index)
     }
 
-    LV.ModifyCol(1, "AutoHdr")
-    LV.ModifyCol(2, "AutoHdr")
-    LV.ModifyCol(3, "AutoHdr")
+    LV_AutoSizeAll(LV)
 
-    BtnCancel := ChoiceGui.Add("Button", "x352 y232 w84 h30", "取消")
-    BtnConfirm := ChoiceGui.Add("Button", "x239 y232 w100 h30 +Disabled", "确认")
+    BtnCancel := ChoiceGui.Add("Button", "x422 y232 w84 h30", "取消")
+    BtnConfirm := ChoiceGui.Add("Button", "x309 y232 w100 h30 +Disabled", "确认")
 
     LV.OnEvent("ItemSelect", OnLVItemSelect)
     BtnConfirm.OnEvent("Click", (*) => HandleSubmit(1))
@@ -3735,7 +3672,7 @@ ShowMultiPathDialog(ValidGames, Callback := "") {
             Callback(UserChoicePath)
     }
 
-    ChoiceGui.Show("w450 h275")
+    ChoiceGui.Show("w520 h275")
     MainGui.Opt("+Disabled")
 }
 
@@ -4188,13 +4125,13 @@ ExecuteRepairConfig(ServerMap) {
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             ActType := SafeGet(Act, "type", "add")
-            if ((ActType != "replace" && ActType != "add") || !Act.Has("remote_filename") || !Act["remote_filename"])
+            if ((ActType != "replace" && ActType != "add") || !Act.Has("remote_file_name") || !Act["remote_file_name"])
                 continue
             if (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e")
                 continue
             LocalCacheFile := GetRepairCachePath(Act)
             ExpectedMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
-            RemoteFileUrl := Act["remote_filename"]
+            RemoteFileUrl := Act["remote_file_name"]
             NeedsDownload := false
             if (!FileExist(LocalCacheFile)) {
                 NeedsDownload := true
@@ -4202,7 +4139,7 @@ ExecuteRepairConfig(ServerMap) {
                 NeedsDownload := true
             }
             if (NeedsDownload) {
-                SetStatusBarText("`t正在下载修复文件：" . Act["filename"])
+                SetStatusBarText("`t正在下载修复文件：" . Act["file_name"])
                 SplitPath(LocalCacheFile, &SafeFilename)
                 RandomSuffix := A_TickCount . "_" . Random(1000, 9999)
                 TmpFile := PathUtil.Normalize(A_Temp . "\" . SafeFilename . "_" . RandomSuffix . ".tmp")
@@ -4212,12 +4149,12 @@ ExecuteRepairConfig(ServerMap) {
                 if (!DownloadSuccess) {
                     if FileExist(TmpFile)
                         FileDelete(TmpFile)
-                    throw Error("修复文件 [" . Act["filename"] . "] 下载失败。")
+                    throw Error("修复文件 [" . Act["file_name"] . "] 下载失败。")
                 }
                 if (ExpectedMd5 != "" && HashFileMd5(TmpFile) != ExpectedMd5) {
                     if FileExist(TmpFile)
                         FileDelete(TmpFile)
-                    throw Error("文件 [" . Act["filename"] . "] MD5 校验不匹配，修复中止。")
+                    throw Error("文件 [" . Act["file_name"] . "] MD5 校验不匹配，修复中止。")
                 }
                 if FileExist(LocalCacheFile)
                     FileDelete(LocalCacheFile)
@@ -4246,14 +4183,13 @@ ExecuteRepairConfig(ServerMap) {
                                 DirCreate(FDir)
                             WriteFileAtomic(FinalPath, "")
                         } else {
-                            ; 替换点 2：原版硬编码改为 GetRepairCachePath
                             LocalCacheFile := GetRepairCachePath(Act)
                             if FileExist(LocalCacheFile) {
                                 if (FDir != "" && !DirExist(FDir))
                                     DirCreate(FDir)
                                 FileCopy(LocalCacheFile, FinalPath, 1)
                             } else {
-                                throw Error("未找到本地缓存文件: " . Act["filename"])
+                                throw Error("未找到本地缓存文件: " . Act["file_name"])
                             }
                         }
                     case "run":
@@ -4314,7 +4250,16 @@ ExecuteRepairConfig(ServerMap) {
 ; ==============================================================================
 GetRepairCachePath(Act) {
     global g_RepairCacheDir
-    FileNameOnly := LTrim(StrReplace(SafeString(Act["filename"]), "/", "\"), "\")
+    FileNameOnly := ""
+    if (Type(Act) == "Map") {
+        if (Act.Has("file_name"))
+            FileNameOnly := SafeString(Act["file_name"])
+        else if (Act.Has("filename"))
+            FileNameOnly := SafeString(Act["filename"])
+    } else {
+        FileNameOnly := SafeString(Act)
+    }
+    FileNameOnly := LTrim(StrReplace(FileNameOnly, "/", "\"), "\")
     PureName := ""
     if (FileNameOnly != "")
         SplitPath(FileNameOnly, &PureName)
@@ -4349,16 +4294,15 @@ DownloadDirectFileAsync(DirectUrl, DestPath, FileAction) {
             TotalBytes := total
         CurrentSizeStr := FormatFileSize(downloaded)
         TotalStr := (TotalBytes > 0) ? FormatFileSize(TotalBytes) : "未知大小"
-        StatusText := Format("`t正在下载修复文件：{} [{} / {}]", FileAction["filename"], CurrentSizeStr, TotalStr)
+        StatusText := Format("`t正在下载修复文件：{} [{} / {}]", FileAction["file_name"], CurrentSizeStr, TotalStr)
         SetStatusBarText()
         MainStatusBar.SetText(StatusText)
     }
     SetStatusBarText()
-    MainStatusBar.SetText(Format("`t开始下载修复文件：{}", FileAction["filename"]))
+    MainStatusBar.SetText(Format("`t开始下载修复文件：{}", FileAction["file_name"]))
     try {
         req := DownloadAsync(TargetUrl, DestPath, OnFinishedCallback, OnProgressCallback)
-    }
-    catch {
+    } catch {
         return false
     }
     MaxWaitMs := 600000
@@ -4371,4 +4315,549 @@ DownloadDirectFileAsync(DirectUrl, DestPath, FileAction) {
     if (hasError || !FileExist(DestPath) || FileGetSize(DestPath) == 0)
         return false
     return true
+}
+
+; 远程路径提取：新键 remote_file_name 优先，旧键 remote_filename 兜底。
+; 兜底策略保留：发布脚本半错配置（漏发新键）时客户端可救；
+; 将来 manifest 删除旧键后此分支自动失效，无需客户端改动。
+ExtractActionRemoteFile(Act) {
+    RemoteFile := SafeString(SafeGet(Act, "remote_file_name", ""))
+    if (RemoteFile == "")
+        RemoteFile := SafeString(SafeGet(Act, "remote_filename", ""))
+    return RemoteFile
+}
+
+; 本地文件名提取：新键 file_name 优先，旧键 filename 兜底，
+; 最后从远程路径截取文件名（防漏写 file_name 的手误，非旧格式兼容）
+ExtractActionFileName(Act, RemoteFile) {
+    FileNameVal := SafeString(SafeGet(Act, "file_name", ""))
+    if (FileNameVal == "")
+        FileNameVal := SafeString(SafeGet(Act, "filename", ""))
+    if (FileNameVal == "" && RemoteFile != "") {
+        ExtractedName := ""
+        SplitPath(RemoteFile, &ExtractedName)
+        FileNameVal := ExtractedName
+    }
+    return FileNameVal
+}
+
+; delta_patch_info 解析与守卫：
+; 兼容单对象旧写法（包成数组）；四要素齐全 + 产物/基线/体积三重约束；
+; 按 file_size 升序后按 (base_file_md5, file_md5) 双重去重，保留最小候选
+ParseDeltaPatchInfo(ActMd5, ActSize, RawDelta) {
+    Result := []
+    Entries := []
+    if (Type(RawDelta) == "Map") {
+        Entries.Push(RawDelta)
+    } else if (Type(RawDelta) == "Array") {
+        Entries := RawDelta
+    } else {
+        return Result
+    }
+    Collected := []
+    for Raw in Entries {
+        if (Type(Raw) != "Map")
+            continue
+        DName := SafeString(SafeGet(Raw, "file_name", ""))
+        if (DName == "")
+            DName := SafeString(SafeGet(Raw, "filename", ""))
+        if (DName == "" || InStr(DName, "\") || InStr(DName, "/") || InStr(DName, ".."))
+            continue
+        DRemote := SafeString(SafeGet(Raw, "remote_file_name", ""))
+        if (DRemote == "")
+            DRemote := SafeString(SafeGet(Raw, "remote_filename", ""))
+        if (DRemote == "")
+            continue
+        DIsUrl := InStr(DRemote, "://") ? true : false
+        DClean := StrReplace(DRemote, "\", "/")
+        if (!DIsUrl) {
+            DClean := RegExReplace(DClean, "i)^https?://", "")
+            DClean := LTrim(DClean, "/")
+        }
+        DMd5 := StrLower(SafeString(SafeGet(Raw, "file_md5", "")))
+        DBase := StrLower(SafeString(SafeGet(Raw, "base_file_md5", "")))
+        if (DBase == "")
+            DBase := StrLower(SafeString(SafeGet(Raw, "target_file_md5", "")))
+        DSize := SafeNumber(SafeGet(Raw, "file_size", 0), 0)
+        if (DMd5 == "" || DBase == "" || DSize <= 0)
+            continue
+        if (ActMd5 != "" && DMd5 == ActMd5)
+            continue
+        if (ActMd5 != "" && DBase == ActMd5)
+            continue
+        if (ActSize > 0 && DSize >= ActSize)
+            continue
+        Collected.Push(Map(
+            "file_name", DName,
+            "remote_file_name", DClean,
+            "is_remote_url", DIsUrl,
+            "file_md5", DMd5,
+            "base_file_md5", DBase,
+            "file_size", DSize
+        ))
+    }
+    SortActionDeltaArray(Collected)
+    SeenBase := Map()
+    SeenDelta := Map()
+    for Cand in Collected {
+        if (SeenBase.Has(Cand["base_file_md5"]) || SeenDelta.Has(Cand["file_md5"]))
+            continue
+        SeenBase[Cand["base_file_md5"]] := true
+        SeenDelta[Cand["file_md5"]] := true
+        Result.Push(Cand)
+    }
+    return Result
+}
+
+; 冒泡升序（候选数量极小，无需通用排序）
+SortActionDeltaArray(Arr) {
+    n := Arr.Length
+    loop n - 1 {
+        i := A_Index
+        loop n - i {
+            j := A_Index
+            if (Arr[j]["file_size"] > Arr[j + 1]["file_size"]) {
+                Tmp := Arr[j]
+                Arr[j] := Arr[j + 1]
+                Arr[j + 1] := Tmp
+            }
+        }
+    }
+}
+
+; ==============================================================================
+; 增量基线预检：逐 replace 动作读取目标文件 MD5（结果写入 g_DeltaTargetCheckCache），
+; 分类判定：文件不存在 / 已是当前产物 / 命中已知基线 → 正常（静默）；
+; 无任何已知来源可解释 → 异常，返回异常数组（触发 MsgId 1006 知情选择）
+; ==============================================================================
+PrecheckPatchBranch(ActionsArray) {
+    global g_DeltaTargetCheckCache, g_CurrentServer, g_InstallPath
+    g_DeltaTargetCheckCache := Map()
+    Anomalies := []
+    KnownMd5Map := CollectKnownBaselineMd5(ActionsArray)
+    for Act in ActionsArray {
+        if (Type(Act) != "Map")
+            continue
+        if (SafeString(SafeGet(Act, "type", "add")) != "replace")
+            continue
+        TargetMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
+        if (TargetMd5 == "" || TargetMd5 == "d41d8cd98f00b204e9800998ecf8427e")
+            continue
+        RelPath := SafeString(SafeGet(Act, "target_relative_path", ""))
+        if (RelPath == "" || InStr(RelPath, ".."))
+            continue
+        TargetPath := ResolveTargetPath(RelPath)
+        PathKey := StrLower(TargetPath)
+        LocalMd5 := ""
+        LocalSize := 0
+        if FileExist(TargetPath) {
+            LocalMd5 := HashFileMd5(TargetPath)
+            try LocalSize := FileGetSize(TargetPath)
+        }
+        g_DeltaTargetCheckCache[PathKey] := {
+            Md5: LocalMd5,
+            Size: LocalSize
+        }
+        if (LocalMd5 == "")
+            continue
+        if (LocalMd5 == TargetMd5)
+            continue
+        if (KnownMd5Map.Has(PathKey) && KnownMd5Map[PathKey].Has(LocalMd5))
+            continue
+        Anomalies.Push(Map(
+            "target_relative_path", RelPath,
+            "target_path", TargetPath,
+            "file_name", SafeString(SafeGet(Act, "file_name", "")),
+            "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0),
+            "local_md5", LocalMd5,
+            "local_size", LocalSize,
+            "expected_md5", TargetMd5
+        ))
+    }
+    return Anomalies
+}
+
+; ==============================================================================
+; 已知合法基线集合：PathKey(小写目标绝对路径) → { md5 → true }
+; 三个来源（与发布端基线策略一一对应）：
+;   1. 当前分支各动作 delta_patch_info 的 base_file_md5（历史补丁产物）
+;   2. repair_config replace 动作的 file_md5（官方原版，覆盖无 delta 分支的首装场景）
+;   3. rawBackup 备份清单中的补丁产物 MD5（上次汉化结果，旧版本升级场景）
+; ==============================================================================
+CollectKnownBaselineMd5(ActionsArray) {
+    global g_CurrentServer, g_InstallPath
+    Known := Map()
+    AddKnown(RelPath, Md5) {
+        Clean := StrReplace(RelPath, "/", "\")
+        Clean := LTrim(Clean, "\")
+        if (Clean == "" || InStr(Clean, "..") || Md5 == "")
+            return
+        PathKey := StrLower(ResolveTargetPath(Clean))
+        if (!Known.Has(PathKey))
+            Known[PathKey] := Map()
+        Known[PathKey][Md5] := true
+    }
+    if (Type(ActionsArray) == "Array") {
+        for Act in ActionsArray {
+            if (Type(Act) != "Map")
+                continue
+            RelPath := SafeString(SafeGet(Act, "target_relative_path", ""))
+            DeltaArr := SafeGet(Act, "delta_patch_info", [])
+            if (Type(DeltaArr) != "Array")
+                continue
+            for Cand in DeltaArr {
+                if (Type(Cand) != "Map")
+                    continue
+                AddKnown(RelPath, StrLower(SafeString(SafeGet(Cand, "base_file_md5", ""))))
+            }
+        }
+    }
+    if (Type(g_CurrentServer) == "Map" && g_CurrentServer.Has("repair_config")) {
+        RCList := g_CurrentServer["repair_config"]
+        if (Type(RCList) == "Array") {
+            for RCItem in RCList {
+                if (Type(RCItem) != "Map" || !RCItem.Has("actions") || Type(RCItem["actions"]) != "Array")
+                    continue
+                for Act in RCItem["actions"] {
+                    if (Type(Act) != "Map")
+                        continue
+                    if (SafeString(SafeGet(Act, "type", "add")) != "replace")
+                        continue
+                    AddKnown(SafeString(SafeGet(Act, "target_relative_path", "")), StrLower(SafeString(SafeGet(Act, "file_md5", ""))))
+                }
+            }
+        }
+    }
+    BackupBaseDir := PathUtil.Normalize(A_ScriptDir . "\rawBackup")
+    NormalizedInstallPath := PathUtil.Normalize(g_InstallPath)
+    if DirExist(BackupBaseDir) {
+        loop files, BackupBaseDir . "\*", "D" {
+            TestManifest := A_LoopFileFullPath . "\backup_manifest.json"
+            if !FileExist(TestManifest)
+                continue
+            try {
+                Parsed := JSON.parse(FileRead(TestManifest, "UTF-8"))
+                if (Type(Parsed) != "Map" || !Parsed.Has("install_path"))
+                    continue
+                if (StrLower(PathUtil.Normalize(Parsed["install_path"])) != StrLower(NormalizedInstallPath))
+                    continue
+                BackupActions := Parsed.Has("actions") ? Parsed["actions"] : []
+                if (Type(BackupActions) != "Array")
+                    continue
+                for Act in BackupActions {
+                    if (Type(Act) != "Map")
+                        continue
+                    if (SafeString(SafeGet(Act, "type", "add")) != "replace")
+                        continue
+                    AddKnown(SafeString(SafeGet(Act, "target_relative_path", "")), StrLower(SafeString(SafeGet(Act, "file_md5", ""))))
+                }
+            }
+        }
+    }
+    return Known
+}
+
+; 目标文件 MD5 缓存读取（预检阶段已哈希的直接复用，未命中现算并回填）
+GetLocalTargetMd5Cached(TargetPath) {
+    global g_DeltaTargetCheckCache
+    PathKey := StrLower(TargetPath)
+    if (g_DeltaTargetCheckCache.Has(PathKey))
+        return g_DeltaTargetCheckCache[PathKey].Md5
+    if (!FileExist(TargetPath))
+        return ""
+    LocalMd5 := HashFileMd5(TargetPath)
+    LocalSize := 0
+    try LocalSize := FileGetSize(TargetPath)
+    g_DeltaTargetCheckCache[PathKey] := {
+        Md5: LocalMd5,
+        Size: LocalSize
+    }
+    return LocalMd5
+}
+
+; 过滤当前动作下基线匹配本机文件的增量候选（配置解析阶段已按 file_size 升序）
+FindDeltaCandidates(Act, LocalMd5) {
+    Result := []
+    DeltaArr := SafeGet(Act, "delta_patch_info", [])
+    if (Type(DeltaArr) != "Array")
+        return Result
+    for Cand in DeltaArr {
+        if (Type(Cand) != "Map")
+            continue
+        if (SafeString(SafeGet(Cand, "base_file_md5", "")) == LocalMd5)
+            Result.Push(Cand)
+    }
+    return Result
+}
+
+; ==============================================================================
+; 单个 replace 动作的增量优先尝试：
+; 本地基线 MD5 → 匹配候选（最小优先）→ 下载 delta → 验包 → AHKDLT01 应用 →
+; 产物 MD5 必须精确等于动作 file_md5 → 产物等同全量包，交给既有替换链路。
+; 任何一步失败静默返回 false，由调用方回退全量下载，不打扰用户。
+; ==============================================================================
+TryApplyDeltaForAction(Act, KeyName, TempDownloadList, DeltaTempFiles) {
+    TargetPath := ResolveTargetPath(SafeGet(Act, "target_relative_path", ""))
+    LocalMd5 := GetLocalTargetMd5Cached(TargetPath)
+    if (LocalMd5 == "")
+        return false
+    for Cand in FindDeltaCandidates(Act, LocalMd5) {
+        if (TrySingleDeltaForAction(Act, KeyName, Cand, TempDownloadList, DeltaTempFiles))
+            return true
+    }
+    return false
+}
+
+TrySingleDeltaForAction(Act, KeyName, Cand, TempDownloadList, DeltaTempFiles) {
+    global MainStatusBar
+    TargetPath := ResolveTargetPath(SafeGet(Act, "target_relative_path", ""))
+    RandomSuffix := A_TickCount . "_" . Random(1000, 9999)
+    ; ── 1. delta 缓存：与其他补丁文件同目录（patches\{md5}.dlt），MD5 命中免下载 ──
+    ;    能走到这里说明本地目标文件 MD5 == 候选 base_file_md5（上游已过滤），
+    ;    缓存的 delta 必然适用于当前基线，复用安全
+    DeltaUseTemp := false
+    DeltaCacheFile := GetLocalCachePath(Cand)
+    if (DeltaCacheFile == "") {
+        DeltaCacheFile := PathUtil.Normalize(A_Temp . "\dltcache_" . RandomSuffix . ".tmp")
+        DeltaUseTemp := true
+    }
+    HaveDelta := false
+    if FileExist(DeltaCacheFile) {
+        try HaveDelta := (HashFileMd5(DeltaCacheFile) == Cand["file_md5"])
+    }
+    if (!HaveDelta) {
+        TmpFile := PathUtil.Normalize(A_Temp . "\" . SafeString(Cand["file_name"]) . "_" . RandomSuffix . ".tmp")
+        if FileExist(TmpFile)
+            FileDelete(TmpFile)
+        if (!DownloadPatchFileAsync(Cand["remote_file_name"], TmpFile, Cand)) {
+            if FileExist(TmpFile)
+                FileDelete(TmpFile)
+            return false
+        }
+        if (HashFileMd5(TmpFile) != Cand["file_md5"]) {
+            if FileExist(TmpFile)
+                FileDelete(TmpFile)
+            return false
+        }
+        if (DeltaUseTemp) {
+            DeltaTempFiles.Push(TmpFile)
+        } else {
+            Moved := false
+            try {
+                FileMove(TmpFile, DeltaCacheFile, 1)
+                Moved := FileExist(DeltaCacheFile)
+            }
+            if (!Moved) {
+                DeltaTempFiles.Push(TmpFile)   ; 登记后成功/失败路径都会被统一清理
+                DeltaCacheFile := TmpFile
+            }
+        }
+    }
+    ; ── 2. 应用增量：本地基线 + delta → 临时产物（与客户端同一引擎） ──
+    MainStatusBar.SetText("`t正在应用增量补丁： " . SafeString(Act["file_name"]))
+    OutTmp := PathUtil.Normalize(A_Temp . "\dltout_" . RandomSuffix . ".tmp")
+    ApplyOk := false
+    try ApplyOk := DeltaApplyToFile(TargetPath, DeltaCacheFile, OutTmp)
+    if (DeltaUseTemp) {
+        try {
+            if FileExist(DeltaCacheFile)
+                FileDelete(DeltaCacheFile)
+        }
+    }
+    if (!ApplyOk) {
+        if FileExist(OutTmp)
+            FileDelete(OutTmp)
+        return false
+    }
+    ; ── 3. 产物校验：与全量下载同一 MD5 锚点 ──
+    if (HashFileMd5(OutTmp) != Act["file_md5"]) {
+        if FileExist(OutTmp)
+            FileDelete(OutTmp)
+        return false
+    }
+    ; ── 4. 产物持久化：delta 重建出的就是完整补丁文件，落到与其他补丁
+    ;       相同的缓存位（patches\{动作md5}.pak）→ 撤销后重打/换分支/
+    ;       重装补丁时第一循环直接缓存命中，零下载 ──
+    LocalCacheFile := GetLocalCachePath(Act)
+    SrcFile := OutTmp
+    if (LocalCacheFile != "") {
+        try {
+            FileMove(OutTmp, LocalCacheFile, 1)
+            SrcFile := LocalCacheFile
+        } catch {
+            SrcFile := OutTmp
+            DeltaTempFiles.Push(OutTmp)
+        }
+    } else {
+        DeltaTempFiles.Push(OutTmp)
+    }
+    TempDownloadList[KeyName] := Map("src", SrcFile, "fileAction", Act)
+    return true
+}
+
+; 增量产物临时文件清理（成功与失败路径都要调用）
+CleanupDeltaTempFiles(Files) {
+    if (Type(Files) != "Array")
+        return
+    for FilePath in Files {
+        try {
+            if FileExist(FilePath)
+                FileDelete(FilePath)
+        }
+    }
+}
+
+; ==============================================================================
+; 增量基线不匹配弹窗（两按钮约定：主操作居左且 Default）：
+;   全量替换 → 用户知情同意硬覆盖，直接进入 ApplyPatchBranch（跳过覆盖确认）
+;   取消 / 关闭 / Esc → 标准中止，解锁主界面
+; ==============================================================================
+ShowDeltaMismatchDialog(Anomalies, ContextMap) {
+    global g_DialogCallbacks, MainGui, g_IsPatching
+    MsgId := 1006
+    MismatchGui := Gui("+Owner" . MainGui.Hwnd, "增量更新提示")
+    MismatchGui.SetFont(, "Microsoft YaHei UI")
+    MismatchGui.Add("Text", "x15 y15 w490 h25", "以下补丁目标文件与已知增量基线不匹配，增量更新不可用。").SetFont("bold")   ; h45 → h25，加 bold，与选择框标题同款
+    LV := MismatchGui.Add("ListView", "x15 y45 w490 h110 -Multi", [
+        "文件",
+        "大小",
+        "本地 MD5"
+    ])   ; y65 → y45（标题缩短后上移，与选择框 LV 同顶）
+    LV_ApplyExplorerTheme(LV)
+    for Item in Anomalies {
+        LvSize := (Item["local_size"] > 0) ? FormatFileSize(Item["local_size"]) : "缺失"
+        LvMd5 := (Item["local_md5"] != "") ? Item["local_md5"] : "-"
+        LV.Add("", SafeString(Item["file_name"]), LvSize, LvMd5)
+    }
+    LV_AutoSizeAll(LV)
+    HintText := "可能原因：游戏已更新到新版本，或文件被其他工具修改、损坏。"
+        . "`r`n全量替换将直接覆盖上述文件；若怀疑游戏已更新，建议先取消，"
+        . "`r`n通过 Steam / PURPLE 校验游戏文件完整性后再执行汉化。"
+    MismatchGui.Add("Text", "x15 y165 w490 h52", HintText)   ; y185 h60 → y165 h52，底边 y217 = 选择框 LV 底边
+    BtnCancel := MismatchGui.Add("Button", "x422 y232 w84 h30", "取消")
+    BtnConfirm := MismatchGui.Add("Button", "x309 y232 w100 h30 Default", "全量替换")
+    CloseDialog(UserChoice) {
+        if (!UserChoice)
+            g_IsPatching := false
+        MainGui.Opt("-Disabled")
+        try WinActivate("ahk_id " MainGui.Hwnd)
+        MismatchGui.Destroy()
+        RefreshUi()
+        if (UserChoice)
+            HandleDeltaMismatchConfirmed(ContextMap)
+    }
+    g_DialogCallbacks[MsgId] := CloseDialog
+    BtnConfirm.OnEvent("Click", (*) => PostMessage(0x0900, MsgId, 1, , MainGui.Hwnd))
+    BtnCancel.OnEvent("Click", (*) => PostMessage(0x0900, MsgId, 0, , MainGui.Hwnd))
+    MismatchGui.OnEvent("Close", (*) => PostMessage(0x0900, MsgId, 0, , MainGui.Hwnd))
+    MismatchGui.OnEvent("Escape", (*) => PostMessage(0x0900, MsgId, 0, , MainGui.Hwnd))
+    MismatchGui.Show("w520 h275")   ; w450 h300 → w520 h275
+    BtnConfirm.Focus()
+    MainGui.Opt("+Disabled")
+}
+
+HandleDeltaMismatchConfirmed(ContextMap) {
+    ApplyPatchBranch(ContextMap["branch"], ContextMap["actions"], ContextMap["branchId"], ContextMap["isUpdate"])
+}
+
+; ==============================================================================
+; 分支体积统计：
+;   FullSize — 全量大小 = Σ add/replace 动作 file_size（排除空文件占位动作）
+;   DeltaMin / DeltaMax — 走增量路径的预计下载量上下限：
+;     有候选的动作取候选尺寸，无候选的动作按全量计入（该文件仍需整包下载）；
+;     候选先按 base_file_md5 去重、每基线保留最小（与客户端
+;     ParseDeltaPatchInfo 的保留规则一致），原始 manifest 与归一化配置均可输入
+; ==============================================================================
+GetBranchSizeInfo(PatchBranch) {
+    EmptyMd5 := "d41d8cd98f00b204e9800998ecf8427e"
+    FullSize := 0
+    DeltaMin := 0
+    DeltaMax := 0
+    HasDelta := false
+    if (Type(PatchBranch) != "Map" || !PatchBranch.Has("actions") || Type(PatchBranch["actions"]) != "Array")
+        return {
+            FullSize: 0,
+            DeltaMin: 0,
+            DeltaMax: 0,
+            HasDelta: false
+        }
+    for Act in PatchBranch["actions"] {
+        if (Type(Act) != "Map")
+            continue
+        ActType := SafeString(SafeGet(Act, "type", "add"))
+        if (ActType != "add" && ActType != "replace")
+            continue
+        ActSize := SafeNumber(SafeGet(Act, "file_size", 0), 0)
+        ActMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
+        if (ActMd5 == EmptyMd5 || ActSize <= 0)
+            continue
+        FullSize += ActSize
+        BaseBest := Map()
+        DeltaArr := SafeGet(Act, "delta_patch_info", [])
+        if (Type(DeltaArr) == "Array") {
+            for Cand in DeltaArr {
+                if (Type(Cand) != "Map")
+                    continue
+                CSize := SafeNumber(SafeGet(Cand, "file_size", 0), 0)
+                CBase := StrLower(SafeString(SafeGet(Cand, "base_file_md5", "")))
+                CMd5 := StrLower(SafeString(SafeGet(Cand, "file_md5", "")))
+                if (CSize <= 0 || CBase == "" || CMd5 == "" || CMd5 == ActMd5 || CBase == ActMd5)
+                    continue
+                if (!BaseBest.Has(CBase) || CSize < BaseBest[CBase])
+                    BaseBest[CBase] := CSize
+            }
+        }
+        if (BaseBest.Count > 0) {
+            ActMin := 0
+            ActMax := 0
+            First := true
+            for CBase, CSize in BaseBest {
+                if (First) {
+                    ActMin := CSize
+                    ActMax := CSize
+                    First := false
+                } else {
+                    if (CSize < ActMin)
+                        ActMin := CSize
+                    if (CSize > ActMax)
+                        ActMax := CSize
+                }
+            }
+            DeltaMin += ActMin
+            DeltaMax += ActMax
+            HasDelta := true
+        } else {
+            ; 该动作无可用增量 → 增量路径下此文件仍走全量
+            DeltaMin += ActSize
+            DeltaMax += ActSize
+        }
+    }
+    return {
+        FullSize: FullSize,
+        DeltaMin: DeltaMin,
+        DeltaMax: DeltaMax,
+        HasDelta: HasDelta
+    }
+}
+
+; ==============================================================================
+; 选择界面体积文案（按你的显示规则）：
+;   无增量           → "全量 38.1 MB"
+;   增量单一尺寸     → "增量 3.96 MB / 全量 38.1 MB"
+;   增量多尺寸       → "增量 3.96 ~ 4.05 MB / 全量 38.1 MB"
+; ==============================================================================
+GetBranchSizeDisplayText(PatchBranch) {
+    Info := GetBranchSizeInfo(PatchBranch)
+    FullText := FormatFileSize(Info.FullSize)
+    if (!Info.HasDelta)
+        return "全量 " . FullText
+    if (Info.DeltaMin == Info.DeltaMax)
+        return "增量 " . FormatFileSize(Info.DeltaMin) . " / 全量 " . FullText
+    return "增量 " . FormatFileSize(Info.DeltaMin) . " ~ " . FormatFileSize(Info.DeltaMax) . " / 全量 " . FullText
+}
+
+; LV 全列自适应：按行内容 + 表头取宽，数据行 Add 完成后调用
+LV_AutoSizeAll(LV) {
+    Loop LV.GetCount("Col")
+        LV.ModifyCol(A_Index, "AutoHdr")
 }
