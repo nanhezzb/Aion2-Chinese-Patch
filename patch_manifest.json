@@ -134,7 +134,16 @@
                             "remote_file_name": "patches/29d5c7008818f9ab93d08eaa55164bd2.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
                             "file_md5": "29d5c7008818f9ab93d08eaa55164bd2",
-                            "file_size": 34316454
+                            "file_size": 34316454,
+                            "delta_patch_info": [
+                                {
+                                    "file_name": "f118b088e1ffb49feb246b070d611b39.dlt",
+                                    "remote_file_name": "patches/f118b088e1ffb49feb246b070d611b39.dlt",
+                                    "file_md5": "f118b088e1ffb49feb246b070d611b39",
+                                    "base_file_md5": "708f0c0f1e749384f1c036f976995c08",
+                                    "file_size": 114820
+                                }
+                            ]
                         },
                         {
                             "type": "replace",
@@ -341,7 +350,16 @@
                             "remote_file_name": "patches/02f91385b42faa042e0baba23210dc83.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
                             "file_md5": "02f91385b42faa042e0baba23210dc83",
-                            "file_size": 34316454
+                            "file_size": 34316454,
+                            "delta_patch_info": [
+                                {
+                                    "file_name": "f118b088e1ffb49feb246b070d611b39.dlt",
+                                    "remote_file_name": "patches/f118b088e1ffb49feb246b070d611b39.dlt",
+                                    "file_md5": "f118b088e1ffb49feb246b070d611b39",
+                                    "base_file_md5": "312a6ec99ce563a7e2c503eae096ebad",
+                                    "file_size": 114820
+                                }
+                            ]
                         },
                         {
                             "type": "replace",
