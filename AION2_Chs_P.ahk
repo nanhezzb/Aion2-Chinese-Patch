@@ -9,7 +9,7 @@
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
 ;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.2.0.0
+;@Ahk2Exe-SetVersion 2.3.0.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
@@ -68,8 +68,8 @@ UniqueInstance.Ensure(Map(
 
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 免费一键汉化工具"
-global g_CurrentAppVersion := "2.2.0"
-global g_CurrentAppVersionString := "2.2.0"
+global g_CurrentAppVersion := "2.3.0"
+global g_CurrentAppVersionString := "2.3.0"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 
 global g_ConfigFile := "config.ini"
@@ -81,11 +81,13 @@ global g_RepairCacheDir := "patches\repair"
 global g_DefaultPreUrl := "https://raw.githubusercontent.com/nanhezzb/Aion2-Chinese-Patch/main"
 global g_DefaultProxyMirrors := [
     "https://gh-proxy.com",
-    "https://ghproxy.vip",
-    "https://ghfast.top",
-    "https://gh.ddlc.top",
-    "https://ghproxy.net",
-    "https://github.dpik.top"
+    "https://cdn.gh-proxy.com",
+    "https://v6.gh-proxy.org",
+    "https://gp.871201.xyz",
+    "https://git.820828.xyz",
+    "https://github.788787.xyz",
+    "https://hub.ddayh.com",
+    "https://gh.996986.xyz"
 ]
 global g_DefaultGameProcesses := []
 global g_DefaultServers := []
@@ -206,7 +208,7 @@ global BtnUpdate := MainGui.Add("Button", "x14 y423 w100 h30 +Hidden", "更新�
 global BtnChinese := MainGui.Add("Button", "x14 y423 w100 h30", "一键汉化")
 global BtnRestore := MainGui.Add("Button", "x127 y423 w90 h30", "撤销汉化")
 global BtnRepair := MainGui.Add("Button", "x230 y423 w75 h30", "修复环境")
-AddToolTip(BtnRepair, "清理已知汉化文件，恢复游戏默认语言。")
+AddToolTip(BtnRepair, "清理已知各种汉化补丁文件，恢复游戏默认的语言文件，等同于小范围的“验证游戏文件的完整性 / 检查文件”。", 5000)
 global PicRefreshStatus := MainGui.Add("Picture", "x322 y426 w24 h24 BackgroundTrans", GetImageResourceHandle(".\AutoHotkey\refreshdis.png"))
 AddToolTip(PicRefreshStatus, "检测本地补丁是否失效，刷新界面控件和补丁状态。")
 g_CursorHwndMap[PicRefreshStatus.Hwnd] := true
@@ -1818,7 +1820,7 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
     } catch Error as Err {
         CleanupDeltaTempFiles(DeltaTempFiles)
         SetStatusBarText()
-        FailMsg := IsUpdate ? ("更新汉化补丁操作执行失败：`r`n`r`n" . Err.Message . "`r`n`r`n建议在 PURPLE 或 Steam 中执行文件完整性校验。") : ("汉化操作执行失败：`r`n`r`n" . Err.Message . "`r`n`r`n建议在 PURPLE 或 Steam 中执行文件完整性校验。")
+        FailMsg := IsUpdate ? ("更新汉化补丁操作执行失败：`r`n`r`n" . Err.Message . "`r`n`r`n建议在 Steam - 验证游戏文件的完整性 / PURPLE - 检查文件。") : ("汉化操作执行失败：`r`n`r`n" . Err.Message . "`r`n`r`n建议在 Steam - 验证游戏文件的完整性 / PURPLE - 检查文件。")
         ShowMessageDialog(FailMsg)
     }
 }
@@ -1965,7 +1967,7 @@ DoRestorePatchInternal(IsSilent := false) {
     if (Info["isInvalidated"]) {
         if (!IsSilent) {
             g_IsPatching := false
-            SetStatusBarText("汉化补丁已失效，本地状态已清理，请使用修复环境或平台校验游戏文件完整性。")
+            SetStatusBarText("汉化补丁已失效，本地状态已清理，请使用工具“修复环境”功能或 Steam - 验证游戏文件的完整性 / PURPLE - 检查文件。")
             RefreshUi()
         }
         return
@@ -2056,7 +2058,7 @@ DoRestorePatchInternal(IsSilent := false) {
         try DirDelete(BackupRootDir, 1)
     }
     if (FailedFiles.Length > 0) {
-        FailMessage := "部分备份文件还原失败，建议在 PURPLE 或 Steam 中执行文件完整性校验。"
+        FailMessage := "部分备份文件还原失败，建议在 Steam - 验证游戏文件的完整性 / PURPLE - 检查文件。"
         if (!IsSilent)
             ShowMessageDialog(FailMessage)
         else
@@ -3681,8 +3683,8 @@ LV_SetItemLParam(lv, row, param) {
     static LVIF_PARAM := 0x0004
 
     is64 := (A_PtrSize == 8)
-    bufSize := is64 ? 56 : 40
-    offset_lparam := is64 ? 40 : 28
+    bufSize := is64 ? 88 : 60
+    offset_lparam := is64 ? 40 : 32
 
     lvitem := Buffer(bufSize, 0)
     NumPut("UInt", LVIF_PARAM, lvitem, 0)
@@ -3697,8 +3699,8 @@ LV_GetItemLParam(lv, row) {
     static LVIF_PARAM := 0x0004
 
     is64 := (A_PtrSize == 8)
-    bufSize := is64 ? 56 : 40
-    offset_lparam := is64 ? 40 : 28
+    bufSize := is64 ? 88 : 60
+    offset_lparam := is64 ? 40 : 32
 
     lvitem := Buffer(bufSize, 0)
     NumPut("UInt", LVIF_PARAM, lvitem, 0)
@@ -4084,10 +4086,16 @@ GetPatchDiagnosticData() {
 
 ; ==============================================================================
 ; 一键修复本地语言环境
+; 下载与替换前增加目标文件 MD5 判断：已与官方版本一致的文件跳过下载与覆盖写盘。
+; 判断顺序三级递进：目标文件 MD5 → 本地缓存 MD5 → 网络下载；
+; MD5 结果经 g_DeltaTargetCheckCache 在两个循环间共享，每个文件只哈希一次。
+; 两个循环的判断成对存在：第一循环跳过下载的文件在缓存中可能不存在，
+; 第二循环若不跳过会误报"未找到本地缓存文件"。
+; 已知限制：游戏版本更新后官方文件 MD5 变化，判断不生效（照常下载替换），
+; 降级风险由云端 repair_config 与游戏版本同步发布来保证。
 ; ==============================================================================
-
 ExecuteRepairConfig(ServerMap) {
-    global g_IsPatching, g_ConfigCache, g_CurrentServer, g_InstallPath, g_ProjectName, MainStatusBar
+    global g_IsPatching, g_ConfigCache, g_CurrentServer, g_InstallPath, g_ProjectName, MainStatusBar, g_DeltaTargetCheckCache
     if (!g_InstallPath || !DirExist(g_InstallPath)) {
         ShowMessageDialog("请先确认 AION2 游戏安装目录。")
         return
@@ -4113,6 +4121,9 @@ ExecuteRepairConfig(ServerMap) {
         if (ActionsArray.Length == 0) {
             throw Error("修复配置中未包含任何执行动作。")
         }
+        ; 重置目标 MD5 缓存：g_DeltaTargetCheckCache 与汉化增量预检（PrecheckPatchBranch）
+        ; 共享，同一进程内先做过汉化预检再修复时文件内容可能已变化，入口必须重置
+        g_DeltaTargetCheckCache := Map()
         LocalCacheRootDir := PathUtil.Normalize(A_ScriptDir . "\patches")
         if !DirExist(LocalCacheRootDir)
             DirCreate(LocalCacheRootDir)
@@ -4121,16 +4132,32 @@ ExecuteRepairConfig(ServerMap) {
             DirCreate(RepairCacheDir)
         SetStatusBarText()
         MainStatusBar.SetText("`t正在检查修复文件的本地缓存与 MD5…")
-        ; 第一循环：检查缓存，命中 MD5 则跳过下载（保留原版缓存复用逻辑）
+        EmptyMd5 := "d41d8cd98f00b204e9800998ecf8427e"
+        ; ── 第一循环：三级跳过判定 + 缓存校验 + 按需下载 ──
+        ; ① 目标文件已是官方版本（MD5 一致）→ 跳过下载，连本地缓存都不需要；
+        ; ② 本地缓存命中 MD5 → 跳过下载（原版缓存复用逻辑保留）；
+        ; ③ 其余 → 全量下载并 MD5 校验后入缓存。
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             ActType := SafeGet(Act, "type", "add")
             if ((ActType != "replace" && ActType != "add") || !Act.Has("remote_file_name") || !Act["remote_file_name"])
                 continue
-            if (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e")
+            if (Act["file_md5"] == EmptyMd5)
                 continue
-            LocalCacheFile := GetRepairCachePath(Act)
+            RelPath := SafeString(SafeGet(Act, "target_relative_path", ""))
+            if (RelPath == "" || InStr(RelPath, ".."))
+                continue   ; 非法路径不下载，由第二循环兜底报错
+            FinalPath := ResolveTargetPath(RelPath)
             ExpectedMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
+            ; ① 目标文件已是官方版本：跳过下载（MD5 结果入缓存，第二循环复用）；
+            ; 空值语义：目标不存在或哈希失败返回 ""，必然不等于期望，回落原下载路径
+            LocalTargetMd5 := GetLocalTargetMd5Cached(FinalPath)
+            if (LocalTargetMd5 != "" && ExpectedMd5 != "" && LocalTargetMd5 == ExpectedMd5) {
+                SetStatusBarText("文件 [" . Act["file_name"] . "] 已与官方版本一致，跳过下载。")
+                continue
+            }
+            ; ②③ 本地缓存命中则免下载，否则全量下载
+            LocalCacheFile := GetRepairCachePath(Act)
             RemoteFileUrl := Act["remote_file_name"]
             NeedsDownload := false
             if (!FileExist(LocalCacheFile)) {
@@ -4161,8 +4188,14 @@ ExecuteRepairConfig(ServerMap) {
                 FileMove(TmpFile, LocalCacheFile, 1)
             }
         }
-        ; 第二循环：执行动作（remove/delete/add/replace/run 五种类型完整覆盖）
+        ; ── 第二循环：执行动作（remove/delete/add/replace/run 五种类型完整覆盖）──
+        ; add/replace 写盘前复用第一循环的目标 MD5 缓存：已一致的文件跳过覆盖，
+        ; 避免无效写盘（文件时间戳变化、杀毒扫描）；此判断覆盖 remote_file_name
+        ; 为空的离线动作（第一循环未处理，此处现算并回填缓存）。
         FailedFiles := []
+        SkippedCount := 0
+        FixedCount := 0
+        TotalCount := 0
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             RelPath := SafeGet(Act, "target_relative_path", "")
@@ -4178,16 +4211,29 @@ ExecuteRepairConfig(ServerMap) {
                             FileDelete(FinalPath)
                         }
                     case "add", "replace":
-                        if (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e") {
-                            if (FDir != "" && !DirExist(FDir))
-                                DirCreate(FDir)
-                            WriteFileAtomic(FinalPath, "")
+                        TotalCount++
+                        ActMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
+                        if (ActMd5 == EmptyMd5) {
+                            ; 空文件占位：目标已是空文件则跳过写盘（收益极小的顺手优化）
+                            if (FileExist(FinalPath) && FileGetSize(FinalPath) == 0) {
+                                SkippedCount++
+                            } else {
+                                if (FDir != "" && !DirExist(FDir))
+                                    DirCreate(FDir)
+                                WriteFileAtomic(FinalPath, "")
+                                FixedCount++
+                            }
+                        } else if (ActMd5 != "" && GetLocalTargetMd5Cached(FinalPath) == ActMd5) {
+                            ; 目标文件已是官方版本 → 跳过覆盖（命中第一循环的 MD5 缓存）
+                            SkippedCount++
+                            SetStatusBarText("文件 [" . Act["file_name"] . "] 已与官方版本一致，跳过替换。")
                         } else {
                             LocalCacheFile := GetRepairCachePath(Act)
                             if FileExist(LocalCacheFile) {
                                 if (FDir != "" && !DirExist(FDir))
                                     DirCreate(FDir)
                                 FileCopy(LocalCacheFile, FinalPath, 1)
+                                FixedCount++
                             } else {
                                 throw Error("未找到本地缓存文件: " . Act["file_name"])
                             }
@@ -4206,6 +4252,8 @@ ExecuteRepairConfig(ServerMap) {
             throw Error("部分文件修复替换失败，可能被其他进程占用。建议关闭游戏后重试。")
         }
         ; 重置当前安装路径的全部 Profile 汉化状态（保留原版逻辑）
+        ; 注意：即使全部文件跳过，此收尾也必须执行——备份目录存在即说明打过补丁，
+        ; 状态清理与文件内容是否一致无关
         NormalizedInstallPath := PathUtil.Normalize(g_InstallPath)
         for KeyName, ConfigObj in g_ConfigCache.OwnProps() {
             if (SubStr(KeyName, 1, 8) == "Profile_" && Type(ConfigObj) == "Object") {
@@ -4237,7 +4285,10 @@ ExecuteRepairConfig(ServerMap) {
             }
         }
         SetStatusBarText()
-        ShowMessageDialog("本地语言环境修复成功！`r`n`r`n已恢复至游戏默认语言。")
+        StatText := ""
+        if (TotalCount > 0)
+            StatText := "`r`n`r`n共涉及 " . TotalCount . " 个语言文件：跳过 " . SkippedCount . " 个，重新写入 " . FixedCount . " 个。"
+        ShowMessageDialog("本地语言环境修复成功！`r`n`r`n已恢复至游戏默认语言。" . StatText)
     } catch Error as Err {
         SetStatusBarText()
         ShowMessageDialog("修复本地语言环境失败：`r`n`r`n" . Err.Message)
@@ -4732,7 +4783,7 @@ ShowDeltaMismatchDialog(Anomalies, ContextMap) {
     LV_AutoSizeAll(LV)
     HintText := "可能原因：游戏已更新到新版本，或文件被其他工具修改、损坏。"
         . "`r`n全量替换将直接覆盖上述文件；若怀疑游戏已更新，建议先取消，"
-        . "`r`n通过 Steam / PURPLE 校验游戏文件完整性后再执行汉化。"
+        . "`r`n通过 Steam - 验证游戏文件的完整性 / PURPLE - 检查文件 后再执行汉化。"
     MismatchGui.Add("Text", "x15 y165 w490 h52", HintText)   ; y185 h60 → y165 h52，底边 y217 = 选择框 LV 底边
     BtnCancel := MismatchGui.Add("Button", "x422 y232 w84 h30", "取消")
     BtnConfirm := MismatchGui.Add("Button", "x309 y232 w100 h30 Default", "全量替换")

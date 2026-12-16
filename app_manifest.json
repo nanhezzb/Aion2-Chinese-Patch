@@ -4,11 +4,13 @@
         "download_timeout_seconds": 30,
         "proxy_mirrors": [
             "https://gh-proxy.com",
-            "https://ghproxy.vip",
-            "https://ghfast.top",
-            "https://gh.ddlc.top",
-            "https://ghproxy.net",
-            "https://github.dpik.top"
+            "https://cdn.gh-proxy.com",
+            "https://v6.gh-proxy.org",
+            "https://gp.871201.xyz",
+            "https://git.820828.xyz",
+            "https://github.788787.xyz",
+            "https://hub.ddayh.com",
+            "https://gh.996986.xyz"
         ],
         "game_processes": [
             "Aion2.exe",
