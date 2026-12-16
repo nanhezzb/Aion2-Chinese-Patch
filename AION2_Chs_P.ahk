@@ -68,8 +68,8 @@ UniqueInstance.Ensure(Map(
 
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 免费一键汉化工具"
-global g_CurrentAppVersion := "2.2.0.0"
-global g_CurrentAppVersionString := "2.2.0.0"
+global g_CurrentAppVersion := "2.2.0"
+global g_CurrentAppVersionString := "2.2.0"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 
 global g_ConfigFile := "config.ini"
@@ -348,7 +348,7 @@ ShowCloseConfirmDialog() {
     global MainGui
 
     CloseGui := Gui("+Owner" . MainGui.Hwnd, "提示")
-    CloseGui.SetFont(, "Microsoft YaHei UI")
+    CloseGui.SetFont("s9", "Microsoft YaHei UI")
 
     CloseGui.Add("Text", "x15 y20 w310 h50", "选择关闭主窗口时的默认操作。")
     ChkRemember := CloseGui.Add("Checkbox", "x15 y111 w120 h22", "记住当前的选择。")
@@ -1482,7 +1482,7 @@ ShowInvalidatedNoticeDialog() {
     global g_DialogCallbacks, MainGui, g_IsPatching
     MsgId := 1005
     NoticeGui := Gui("+Owner" . MainGui.Hwnd, "汉化补丁失效")
-    NoticeGui.SetFont(, "Microsoft YaHei UI")
+    NoticeGui.SetFont("s9", "Microsoft YaHei UI")
     NoticeText := "检测到汉化补丁已失效，多为游戏更新后文件被新版本替换。`r`n`r`n"
         . "已自动清理本地补丁状态与备份文件。`r`n`r`n"
         . "请任选其一恢复游戏默认语言：`r`n"
@@ -3338,16 +3338,16 @@ ShowAppUpdateDialog(ChangelogText, DownloadUrlMain, DownloadUrlMinor, IsForceUpd
 
     MsgId := 1001
     UpdateGui := Gui("+Owner" . MainGui.Hwnd, "更新提示")
-    UpdateGui.SetFont(, "Microsoft YaHei UI")
+    UpdateGui.SetFont("s9", "Microsoft YaHei UI")
 
     LatestVersion := (Type(g_ClientUpdateData) == "Map" && g_ClientUpdateData.Has("latest_client_version"))
         ? "发现新版本 v" . SafeString(g_ClientUpdateData["latest_client_version"]) . "。"
         : "发现新版本。"
 
     if (IsForceUpdate)
-        UpdateGui.Add("Text", "x15 y20 w410", "当前版本过低，必须升级为最新版本才能使用。").SetFont("bold")
+        UpdateGui.Add("Text", "x15 y20 w410", "当前版本过低，必须升级为最新版本才能使用。").SetFont("s10 bold")
     else
-        UpdateGui.Add("Text", "x15 y20 w410", LatestVersion).SetFont("bold")
+        UpdateGui.Add("Text", "x15 y20 w410", LatestVersion).SetFont("s10 bold")
 
     UpdateGui.Add("Edit", "x15 y45 w420 h174 ReadOnly", ChangelogText)
 
@@ -3385,7 +3385,7 @@ ShowBulletinDialog(ContentText, BulletinVersion, OnCloseCallback := "") {
 
     MsgId := 1002
     BulletinGui := Gui("+Owner" . MainGui.Hwnd, "最新公告")
-    BulletinGui.SetFont(, "Microsoft YaHei UI")
+    BulletinGui.SetFont("s9", "Microsoft YaHei UI")
 
     BulletinGui.Add("Edit", "x15 y20 w420 h197 ReadOnly -WantReturn", ContentText)
     BtnConfirm := BulletinGui.Add("Button", "x336 y232 w100 h30 Default", "我知道了")
@@ -3418,7 +3418,7 @@ ShowConfirmDialog(Text, Callback := "") {
     global g_DialogCallbacks, g_IsPatching, MainGui
     MsgId := 1003
     ConfirmGui := Gui("+Owner" . MainGui.Hwnd, "提示")
-    ConfirmGui.SetFont(, "Microsoft YaHei UI")
+    ConfirmGui.SetFont("s9", "Microsoft YaHei UI")
 
     ConfirmGui.Add("Text", "x15 y20 w420 h60", Text)
 
@@ -3451,7 +3451,7 @@ ShowMessageDialog(Text, Callback := "") {
     global g_DialogCallbacks, MainGui, g_IsPatching
     MsgId := 1004
     MessageGui := Gui("+Owner" . MainGui.Hwnd, "提示")
-    MessageGui.SetFont(, "Microsoft YaHei UI")
+    MessageGui.SetFont("s9", "Microsoft YaHei UI")
 
     MessageGui.Add("Text", "x15 y20 w410 h70", Text)
 
@@ -3481,9 +3481,9 @@ ShowMessageDialog(Text, Callback := "") {
 ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
     global g_CurrentServer, MainGui, g_IsPatching
     ChoiceGui := Gui("+Owner" . MainGui.Hwnd, "选择补丁")
-    ChoiceGui.SetFont(, "Microsoft YaHei UI")
+    ChoiceGui.SetFont("s9", "Microsoft YaHei UI")
     TipText := IsUpdateList ? "当前汉化补丁有更新。" : ("选择 AION2 " . g_CurrentServer["name"] . " 汉化补丁，不同补丁游戏内翻译完成度可能不同。")
-    ChoiceGui.Add("Text", "x15 y15 w490 h25", TipText).SetFont("bold")   ; w410 → w490
+    ChoiceGui.Add("Text", "x15 y15 w490 h25", TipText).SetFont("s10 bold")   ; w410 → w490
     LV := ChoiceGui.Add("ListView", "x15 y45 w490 h172 -Multi", [
         "补丁信息",
         "版本",
@@ -3581,8 +3581,8 @@ ShowMultiPathDialog(ValidGames, Callback := "") {
     global g_CurrentServer, MainGui, g_IsPatching
 
     ChoiceGui := Gui("+Owner" . MainGui.Hwnd, "选择游戏目录")
-    ChoiceGui.SetFont(, "Microsoft YaHei UI")
-    ChoiceGui.Add("Text", "x15 y15 w490 h25", "选择 AION2 " . g_CurrentServer["name"] . " 安装目录：")
+    ChoiceGui.SetFont("s9", "Microsoft YaHei UI")
+    ChoiceGui.Add("Text", "x15 y15 w490 h25", "选择 AION2 " . g_CurrentServer["name"] . " 安装目录：").SetFont("s10 bold")
 
     LV := ChoiceGui.Add("ListView", "x15 y45 w490 h172 -Multi", [
         "名称",
@@ -4716,8 +4716,8 @@ ShowDeltaMismatchDialog(Anomalies, ContextMap) {
     global g_DialogCallbacks, MainGui, g_IsPatching
     MsgId := 1006
     MismatchGui := Gui("+Owner" . MainGui.Hwnd, "增量更新提示")
-    MismatchGui.SetFont(, "Microsoft YaHei UI")
-    MismatchGui.Add("Text", "x15 y15 w490 h25", "以下补丁目标文件与已知增量基线不匹配，增量更新不可用。").SetFont("bold")   ; h45 → h25，加 bold，与选择框标题同款
+    MismatchGui.SetFont("s9", "Microsoft YaHei UI")
+    MismatchGui.Add("Text", "x15 y15 w490 h25", "以下补丁目标文件与已知增量基线不匹配，增量更新不可用。").SetFont("s10 bold")   ; h45 → h25，加 bold，与选择框标题同款
     LV := MismatchGui.Add("ListView", "x15 y45 w490 h110 -Multi", [
         "文件",
         "大小",
