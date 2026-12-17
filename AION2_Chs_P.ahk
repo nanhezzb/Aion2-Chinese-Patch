@@ -9,7 +9,7 @@
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
 ;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.3.0.0
+;@Ahk2Exe-SetVersion 2.3.1.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
@@ -68,8 +68,8 @@ UniqueInstance.Ensure(Map(
 
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 免费一键汉化工具"
-global g_CurrentAppVersion := "2.3.0"
-global g_CurrentAppVersionString := "2.3.0"
+global g_CurrentAppVersion := "2.3.1"
+global g_CurrentAppVersionString := "2.3.1"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 
 global g_ConfigFile := "config.ini"
@@ -142,6 +142,10 @@ global HDM_SETITEM := HDM_FIRST + 12
 global HDI_FORMAT := 0x0004
 global HDF_SORTDOWN := 0x0200
 global HDF_SORTUP := 0x0400
+
+; 离线模式
+global g_OfflineFlagFile := "offline.flag"
+global g_IsColdStartup := true
 
 ; ==============================================================================
 ; 设置系统托盘图标
@@ -511,11 +515,26 @@ LoadLocalManifests() {
     }
 }
 
+IsOfflineMode() {
+    global g_OfflineFlagFile
+    return (FileExist(PathUtil.Normalize(A_ScriptDir . "\" . g_OfflineFlagFile)) != "")
+}
+
 StartCloudSync() {
-    global g_AppManifestFilename, g_ClientUpdateData, g_CleanPreUrl, g_ConfigFile, g_IsLocalInitComplete, g_IsSyncing, g_PatchManifestFilename, g_RequestTimeoutSeconds, MainStatusBar
+    global g_AppManifestFilename, g_ClientUpdateData, g_CleanPreUrl, g_ConfigFile, g_IsColdStartup, g_IsLocalInitComplete, g_IsSyncing, g_PatchManifestFilename, g_RequestTimeoutSeconds, MainStatusBar
 
     if (!g_IsLocalInitComplete)
         return
+
+    if (g_IsColdStartup) {
+        g_IsColdStartup := false
+        if (IsOfflineMode()) {
+            g_IsSyncing := false
+            RefreshUi()
+            SetStatusBarText("离线模式：已加载本地配置文件。")
+            return
+        }
+    }
 
     g_IsSyncing := true
     RefreshUi()
