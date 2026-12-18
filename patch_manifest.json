@@ -1,7 +1,7 @@
 {
     "cloud_bulletin": {
         "latest_bulletin_version": "1.2.28.0",
-        "changelog": "已支持12月17日 Steam & PURPLE 版本，修复部分技能描述错误问题，补丁制作 @吃素的佩奇。",
+        "changelog": "2026.12.18 08:30:00 已支持12月17日 Steam & PURPLE 版本，修复部分技能描述错误问题，补丁制作 @吃素的佩奇。",
         "release_timestamp": 1797553800
     },
     "servers_config": [
