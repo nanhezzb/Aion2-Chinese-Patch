@@ -17,8 +17,9 @@
             "patch_branches": [
                 {
                     "id": 130,
+                    "auther": "阿古阿古",
                     "target_language": "ja-JP",
-                    "source": "Steam 日语 -> 简体中文 - 可能修复部分技能描述错误问题",
+                    "source": "Steam 日语 -> 简体中文 - 可能修复部分技能描述错误问题。",
                     "latest_patch_version": "1.0.0.0",
                     "changelog": "修复部分技能描述错误问题。",
                     "release_timestamp": 1797822000,
@@ -88,6 +89,7 @@
                 },
                 {
                     "id": 120,
+                    "auther": "吃素的佩奇",
                     "target_language": "ja-JP",
                     "source": "Steam 日语 -> 简体中文 - 已支持12月17日版本",
                     "latest_patch_version": "1.2.6.0",
@@ -159,6 +161,7 @@
                 },
                 {
                     "id": 121,
+                    "auther": "吃素的佩奇",
                     "target_language": "ja-JP",
                     "source": "Steam 日语 -> 繁體中文 - 已支持12月17日版本",
                     "latest_patch_version": "1.2.6.0",
@@ -304,6 +307,7 @@
             "patch_branches": [
                 {
                     "id": 120,
+                    "auther": "吃素的佩奇",
                     "target_language": "ja-JP",
                     "source": "PURPLE 日语 -> 简体中文 - 已支持12月17日版本",
                     "latest_patch_version": "1.2.6.0",
@@ -375,6 +379,7 @@
                 },
                 {
                     "id": 121,
+                    "auther": "吃素的佩奇",
                     "target_language": "ja-JP",
                     "source": "PURPLE 日语 -> 繁體中文 - 已支持12月17日版本",
                     "latest_patch_version": "1.2.6.0",
@@ -519,6 +524,7 @@
             "patch_branches": [
                 {
                     "id": 0,
+                    "auther": "",
                     "target_language": "zh-TW",
                     "source": "简体中文 - 支持10月28日版本",
                     "latest_patch_version": "1.0.0.3",
