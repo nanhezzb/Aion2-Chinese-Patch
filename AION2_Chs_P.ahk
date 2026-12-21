@@ -9,7 +9,7 @@
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
 ;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.3.2.0
+;@Ahk2Exe-SetVersion 2.3.3.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
 ;@Ahk2Exe-AddResource .\AutoHotkey\app.png, APP_PNG
@@ -62,8 +62,8 @@ UniqueInstance.Ensure(Map(
 ; ==============================================================================
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 免费一键汉化工具"
-global g_CurrentAppVersion := "2.3.2"
-global g_CurrentAppVersionString := "2.3.2"
+global g_CurrentAppVersion := "2.3.3"
+global g_CurrentAppVersionString := "2.3.3"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 global g_ConfigFile := "config.ini"
 global g_AppManifestFilename := "app_manifest.json"
@@ -103,6 +103,7 @@ global g_ConfigCache := {
     }
 }
 global g_DialogCallbacks := Map()
+global g_KeepTip := false
 global g_DeltaTargetCheckCache := Map()
 global g_IsPatching := false
 global g_IsSyncing := false
@@ -371,20 +372,21 @@ g_DefaultServers := NormalizeServerConfig([
         "patch_branches", [
             Map(
                 "id", 0,
+                "auther", "未知",
                 "target_language", "zh-TW",
-                "source", "自制 - 同步10月5日版本",
-                "latest_patch_version", "1.0.0.0",
-                "changelog", "",
-                "release_timestamp", 1791216231,
+                "source", "PURPLE 繁体中文 -> 简体中文",
+                "latest_patch_version", "1.0.0.3",
+                "changelog", "仅支持10月28日版本",
+                "release_timestamp", 1793155889,
                 "actions", [
                     Map(
                         "type", "add",
-                        "filename", "bg_pakchunk999999-Windows_0_P.pak",
-                        "file_name", "bg_pakchunk999999-Windows_0_P.pak",
-                        "remote_filename", "patches/bg_pakchunk999999-Windows_0_P.pak",
+                        "filename", "bg_QN3w_pakchunk999999-Windows_0_P.pak",
+                        "file_name", "bg_QN3w_pakchunk999999-Windows_0_P.pak",
+                        "remote_filename", "patches/bg_QN3w_pakchunk999999-Windows_0_P.pak",
                         "target_relative_path", "Aion2\Content\Paks\pakchunk999999-Windows_0_P.pak",
-                        "file_md5", "c13da4af416c1ff7e29b4177dde437e8",
-                        "file_size", 3762189
+                        "file_md5", "576a3133a5bf7ee8efb5aa1da91e31b8",
+                        "file_size", 3824365
                     )
                 ]
             )
@@ -1510,7 +1512,7 @@ ExecuteChinesePatch(PatchBranch, IsUpdate := false) {
             TargetPath := ResolveTargetPath(RelPath)
             if FileExist(TargetPath) {
                 if (ActType == "replace") {
-                    ; 复用预检 MD5 缓存，避免 34MB 文件二次哈希
+                    ; 复用预检 MD5 缓存，避免文件二次哈希
                     if (TargetMd5 != "" && GetLocalTargetMd5Cached(TargetPath) == TargetMd5) {
                         HasAnyInstalled := true
                         break
@@ -2850,6 +2852,7 @@ AddTooltip(ControlObj, TipText := "", DurationMs := 3000) {
         }
     }
     OnMouseMove(wParam, lParam, msg, hwnd) {
+        global g_KeepTip
         MouseGetPos , , &HoverWin, &HoverHwnd, 2
         if (SuppressedHwnd && HoverHwnd != SuppressedHwnd) {
             SuppressedHwnd := 0
@@ -2857,6 +2860,9 @@ AddTooltip(ControlObj, TipText := "", DurationMs := 3000) {
         if (HoverHwnd != CurrentHwnd) {
             CurrentHwnd := HoverHwnd
             ClearTimers()
+            if (g_KeepTip) {
+                return
+            }
             if (TooltipsMap.Has(HoverHwnd) && HoverHwnd != SuppressedHwnd) {
                 PendingTimerFn := ShowTip.Bind(HoverHwnd)
                 SetTimer PendingTimerFn, -300
@@ -3100,7 +3106,7 @@ NormalizeServerConfig(ServersArray) {
                 if (Type(Br) != "Map") {
                     continue
                 }
-                SafeBr := Map("id", SafeNumber(SafeGet(Br, "id", 1), 1), "target_language", SafeString(SafeGet(Br, "target_language", "")), "source", SafeString(SafeGet(Br, "source", "default"), "default"), "latest_patch_version", SafeString(SafeGet(Br, "latest_patch_version", "1.0.0.0"), "1.0.0.0"), "changelog", SafeString(SafeGet(Br, "changelog", "")), "release_timestamp", SafeNumber(SafeGet(Br, "release_timestamp", 0), 0), "actions", [])
+                SafeBr := Map("id", SafeNumber(SafeGet(Br, "id", 1), 1), "target_language", SafeString(SafeGet(Br, "target_language", "")), "source", SafeString(SafeGet(Br, "source", "default"), "default"), "auther", SafeString(SafeGet(Br, "auther", "")), "latest_patch_version", SafeString(SafeGet(Br, "latest_patch_version", "1.0.0.0"), "1.0.0.0"), "changelog", SafeString(SafeGet(Br, "changelog", "")), "release_timestamp", SafeNumber(SafeGet(Br, "release_timestamp", 0), 0), "actions", [])
                 Actions := SafeGet(Br, "actions", [])
                 if (Type(Actions) == "Array") {
                     for Act in Actions {
@@ -3312,6 +3318,45 @@ ShowMessageDialog(Text, Callback := "") {
     MainGui.Opt("+Disabled")
 }
 
+; ==============================================================================
+; 补丁选择列表说明提示：
+; 选中行时在鼠标位置显示该分支完整 changelog（持续显示，不受鼠标移动影响），
+; 对话框销毁时统一调用 ClearBranchTip() 清除并复位全局豁免标志。
+; ==============================================================================
+ShowBranchTip(Branches, RealIdx, IsUpdateList) {
+    global g_KeepTip
+    if (RealIdx < 1 || RealIdx > Branches.Length) {
+        return
+    }
+    BranchObj := IsUpdateList ? Branches[RealIdx].Branch : Branches[RealIdx]
+    Raw := SafeString(SafeGet(BranchObj, "changelog", ""))
+    TipText := ""
+    if (Raw != "") {
+        TipText := StrReplace(Raw, "`r`n", "`n")
+        TipText := StrReplace(TipText, "`r", "`n")
+        Header := RTrim(SafeString(SafeGet(BranchObj, "source", "")) . " - " . SafeString(SafeGet(BranchObj, "latest_patch_version", "")) . " - " . SafeString(SafeGet(BranchObj, "auther", "")))
+        if (Header != "") {
+            TipText := Header . "`n" . TipText
+        }
+        if (StrLen(TipText) > 600) {
+            TipText := SubStr(TipText, 1, 600) . "…"
+        }
+    }
+    if (TipText != "") {
+        g_KeepTip := true
+        ToolTip(TipText)
+    } else {
+        g_KeepTip := false
+        ToolTip()
+    }
+}
+
+ClearBranchTip() {
+    global g_KeepTip
+    g_KeepTip := false
+    ToolTip()
+}
+
 ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
     global g_CurrentServer, MainGui, g_IsPatching
     ChoiceGui := Gui("+Owner" . MainGui.Hwnd, "选择补丁")
@@ -3320,9 +3365,11 @@ ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
     ChoiceGui.Add("Text", "x15 y15 w490 h25", TipText).SetFont("s10 bold")
     LV := ChoiceGui.Add("ListView", "x15 y45 w490 h172 -Multi", [
         "补丁信息",
+        "作者",
         "版本",
         "文件大小",
-        "更新时间"
+        "更新时间",
+        "补丁说明"
     ])
     LV_ApplyExplorerTheme(LV)
     for Index, Item in Branches {
@@ -3341,7 +3388,9 @@ ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
         }
         Src := BranchObj.Has("source") ? SafeString(BranchObj["source"]) : "default"
         PatchSizeStr := GetBranchSizeDisplayText(BranchObj)
-        RowNumber := LV.Add("", Src, VerStr, PatchSizeStr, ReleaseTime)
+        Auther := SafeString(SafeGet(BranchObj, "auther", ""))
+        ChangeLog := ChangeLogToListText(SafeString(SafeGet(BranchObj, "changelog", "")))
+        RowNumber := LV.Add("", Src, Auther, VerStr, PatchSizeStr, ReleaseTime, ChangeLog)
         LV_SetItemLParam(LV.Hwnd, RowNumber, Index)
     }
     LV_AutoSizeAll(LV)
@@ -3356,8 +3405,11 @@ ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
         if (GuiCtrl.GetNext(0) > 0) {
             BtnConfirm.Opt("-Disabled")
             BtnConfirm.Opt("+Default")
+            RealIdx := LV_GetItemLParam(LV.Hwnd, GuiCtrl.GetNext(0))
+            ShowBranchTip(Branches, RealIdx, IsUpdateList)
         } else {
             BtnConfirm.Opt("+Disabled")
+            ClearBranchTip()
         }
     }
     sortState := {
@@ -3395,6 +3447,7 @@ ShowMultiBranchDialog(Branches, Callback := "", IsUpdateList := false) {
                 }
             }
         }
+        ClearBranchTip()
         if (IsConfirmed) {
             MainGui.Opt("-Disabled")
             try {
@@ -4730,4 +4783,17 @@ LV_AutoSizeAll(LV) {
     Loop LV.GetCount("Col") {
         LV.ModifyCol(A_Index, "AutoHdr")
     }
+}
+
+; changelog 压成 ListView 单行文本：去换行、压空白、截断。
+ChangeLogToListText(Text) {
+    Text := StrReplace(Text, "`r`n", " ")
+    Text := StrReplace(Text, "`n", " ")
+    Text := StrReplace(Text, "`r", " ")
+    Text := RegExReplace(Text, "\s+", " ")
+    Text := Trim(Text)
+    if (StrLen(Text) > 50) {
+        Text := SubStr(Text, 1, 50) . "…"
+    }
+    return (Text = "") ? "-" : Text
 }
