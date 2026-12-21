@@ -18,7 +18,7 @@
                 {
                     "id": 130,
                     "target_language": "ja-JP",
-                    "source": "Steam 日语 -> 简体中文 - 可能修复部分技能描述错误问题。",
+                    "source": "Steam 日语 -> 简体中文 - 可能修复部分技能描述错误问题",
                     "latest_patch_version": "1.0.0.0",
                     "changelog": "修复部分技能描述错误问题。",
                     "release_timestamp": 1797822000,
