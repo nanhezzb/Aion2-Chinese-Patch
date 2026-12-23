@@ -1,7 +1,7 @@
 {
     "cloud_bulletin": {
         "latest_bulletin_version": "1.2.30.0",
-        "changelog": "2026.12.23 17:40:00 ** 汉化已失效 ** 。",
+        "changelog": "2026.12.23 17:40:00 ** 国际服汉化已失效 ** 。",
         "release_timestamp": 1798016400
     },
     "servers_config": [
