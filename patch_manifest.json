@@ -1,8 +1,8 @@
 {
     "cloud_bulletin": {
-        "latest_bulletin_version": "1.2.28.0",
-        "changelog": "2026.12.18 08:30:00 已支持12月17日 Steam & PURPLE 版本，修复部分技能描述问题。",
-        "release_timestamp": 1797553800
+        "latest_bulletin_version": "1.2.29.0",
+        "changelog": "2026.12.23 17:00:00 已支持12月23日 Steam & PURPLE 版本，修复部分技能描述问题。",
+        "release_timestamp": 1798016400
     },
     "servers_config": [
         {
@@ -16,85 +16,13 @@
             "purple_url": "--game-id A2_WW_L_GA_PURPLE",
             "patch_branches": [
                 {
-                    "id": 130,
-                    "auther": "阿古阿古",
-                    "target_language": "ja-JP",
-                    "source": "Steam 日语 -> 简体中文",
-                    "latest_patch_version": "1.0.0.0",
-                    "changelog": "修复部分技能描述问题，已支持12月17日版本。",
-                    "release_timestamp": 1797822000,
-                    "actions": [
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
-                        },
-                        {
-                            "type": "remove",
-                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
-                        },
-                        {
-                            "type": "replace",
-                            "filename": "e18b2a4b9f973b550485721077341aea.pak",
-                            "file_name": "e18b2a4b9f973b550485721077341aea.pak",
-                            "remote_filename": "patches/e18b2a4b9f973b550485721077341aea.pak",
-                            "remote_file_name": "patches/e18b2a4b9f973b550485721077341aea.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "e18b2a4b9f973b550485721077341aea",
-                            "file_size": 34345174,
-                            "delta_patch_info": [
-                                {
-                                    "file_name": "54c150c12faac623e8620b53cdb924e7.dlt",
-                                    "remote_file_name": "patches/54c150c12faac623e8620b53cdb924e7.dlt",
-                                    "file_md5": "54c150c12faac623e8620b53cdb924e7",
-                                    "base_file_md5": "714fb09514c48669ffaa11e1324fa9ec",
-                                    "file_size": 106628
-                                }
-                            ]
-                        },
-                        {
-                            "type": "replace",
-                            "filename": "0a020760756ab06ab27ef483ff3f8245.pak",
-                            "file_name": "0a020760756ab06ab27ef483ff3f8245.pak",
-                            "remote_filename": "patches/0a020760756ab06ab27ef483ff3f8245.pak",
-                            "remote_file_name": "patches/0a020760756ab06ab27ef483ff3f8245.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "0a020760756ab06ab27ef483ff3f8245",
-                            "file_size": 4110966
-                        }
-                    ]
-                },
-                {
                     "id": 120,
                     "auther": "吃素的佩奇",
                     "target_language": "ja-JP",
                     "source": "Steam 日语 -> 简体中文",
-                    "latest_patch_version": "1.2.6.0",
-                    "changelog": "已支持12月17日版本。",
-                    "release_timestamp": 1797553800,
+                    "latest_patch_version": "1.2.7.0",
+                    "changelog": "已支持12月23日版本。",
+                    "release_timestamp": 1798016400,
                     "actions": [
                         {
                             "type": "remove",
@@ -130,32 +58,32 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "e18b2a4b9f973b550485721077341aea.pak",
-                            "file_name": "e18b2a4b9f973b550485721077341aea.pak",
-                            "remote_filename": "patches/e18b2a4b9f973b550485721077341aea.pak",
-                            "remote_file_name": "patches/e18b2a4b9f973b550485721077341aea.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "e18b2a4b9f973b550485721077341aea",
-                            "file_size": 34345174,
+                            "filename": "53a46b8eda93fb0a58aae5503cd0249a.pak",
+                            "file_name": "53a46b8eda93fb0a58aae5503cd0249a.pak",
+                            "remote_filename": "patches/53a46b8eda93fb0a58aae5503cd0249a.pak",
+                            "remote_file_name": "patches/53a46b8eda93fb0a58aae5503cd0249a.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk500900-Windows.pak",
+                            "file_md5": "53a46b8eda93fb0a58aae5503cd0249a",
+                            "file_size": 21528326,
                             "delta_patch_info": [
                                 {
-                                    "file_name": "54c150c12faac623e8620b53cdb924e7.dlt",
-                                    "remote_file_name": "patches/54c150c12faac623e8620b53cdb924e7.dlt",
-                                    "file_md5": "54c150c12faac623e8620b53cdb924e7",
-                                    "base_file_md5": "714fb09514c48669ffaa11e1324fa9ec",
+                                    "file_name": "59703b659b5b47d67916a2705ee03b8e.dlt",
+                                    "remote_file_name": "patches/59703b659b5b47d67916a2705ee03b8e.dlt",
+                                    "file_md5": "59703b659b5b47d67916a2705ee03b8e",
+                                    "base_file_md5": "bec9d844b28e1c452da8750eaf6f025d",
                                     "file_size": 106628
                                 }
                             ]
                         },
                         {
                             "type": "replace",
-                            "filename": "ea17d59d5efb981217999243f4fff311.pak",
-                            "file_name": "ea17d59d5efb981217999243f4fff311.pak",
-                            "remote_filename": "patches/ea17d59d5efb981217999243f4fff311.pak",
-                            "remote_file_name": "patches/ea17d59d5efb981217999243f4fff311.pak",
+                            "filename": "da0f11bdfff54bfe8b374578b2c7bb1e.pak",
+                            "file_name": "da0f11bdfff54bfe8b374578b2c7bb1e.pak",
+                            "remote_filename": "patches/da0f11bdfff54bfe8b374578b2c7bb1e.pak",
+                            "remote_file_name": "patches/da0f11bdfff54bfe8b374578b2c7bb1e.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "ea17d59d5efb981217999243f4fff311",
-                            "file_size": 4110966
+                            "file_md5": "da0f11bdfff54bfe8b374578b2c7bb1e",
+                            "file_size": 4113654
                         }
                     ]
                 },
@@ -164,9 +92,9 @@
                     "auther": "吃素的佩奇",
                     "target_language": "ja-JP",
                     "source": "Steam 日语 -> 繁體中文",
-                    "latest_patch_version": "1.2.6.0",
-                    "changelog": "已支持12月17日版本。",
-                    "release_timestamp": 1797553800,
+                    "latest_patch_version": "1.2.7.0",
+                    "changelog": "已支持12月23日版本。",
+                    "release_timestamp": 1798016400,
                     "actions": [
                         {
                             "type": "remove",
@@ -202,32 +130,32 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "2cc463459e57feeabb7fc964f92c2e96.pak",
-                            "file_name": "2cc463459e57feeabb7fc964f92c2e96.pak",
-                            "remote_filename": "patches/2cc463459e57feeabb7fc964f92c2e96.pak",
-                            "remote_file_name": "patches/2cc463459e57feeabb7fc964f92c2e96.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "2cc463459e57feeabb7fc964f92c2e96",
-                            "file_size": 34345174,
+                            "filename": "b29045fdc22df69dcfa28207f45efd40.pak",
+                            "file_name": "b29045fdc22df69dcfa28207f45efd40.pak",
+                            "remote_filename": "patches/b29045fdc22df69dcfa28207f45efd40.pak",
+                            "remote_file_name": "patches/b29045fdc22df69dcfa28207f45efd40.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk500900-Windows.pak",
+                            "file_md5": "b29045fdc22df69dcfa28207f45efd40",
+                            "file_size": 21528326,
                             "delta_patch_info": [
                                 {
-                                    "file_name": "7de405a79acf8c246df8c6ae8b7a2e68.dlt",
-                                    "remote_file_name": "patches/7de405a79acf8c246df8c6ae8b7a2e68.dlt",
-                                    "file_md5": "7de405a79acf8c246df8c6ae8b7a2e68",
-                                    "base_file_md5": "714fb09514c48669ffaa11e1324fa9ec",
+                                    "file_name": "29637b1ff3f5433e7cc6de05cefce6e0.dlt",
+                                    "remote_file_name": "patches/29637b1ff3f5433e7cc6de05cefce6e0.dlt",
+                                    "file_md5": "29637b1ff3f5433e7cc6de05cefce6e0",
+                                    "base_file_md5": "bec9d844b28e1c452da8750eaf6f025d",
                                     "file_size": 106628
                                 }
                             ]
                         },
                         {
                             "type": "replace",
-                            "filename": "74a9f7f2210cac314fefb8cd5e5bb5ba.pak",
-                            "file_name": "74a9f7f2210cac314fefb8cd5e5bb5ba.pak",
-                            "remote_filename": "patches/74a9f7f2210cac314fefb8cd5e5bb5ba.pak",
-                            "remote_file_name": "patches/74a9f7f2210cac314fefb8cd5e5bb5ba.pak",
+                            "filename": "e69c2698cafea0047490e3cfa3073670.pak",
+                            "file_name": "e69c2698cafea0047490e3cfa3073670.pak",
+                            "remote_filename": "patches/e69c2698cafea0047490e3cfa3073670.pak",
+                            "remote_file_name": "patches/e69c2698cafea0047490e3cfa3073670.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "74a9f7f2210cac314fefb8cd5e5bb5ba",
-                            "file_size": 4110966
+                            "file_md5": "e69c2698cafea0047490e3cfa3073670",
+                            "file_size": 4113654
                         }
                     ]
                 }
@@ -273,23 +201,23 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "714fb09514c48669ffaa11e1324fa9ec.pak",
-                            "file_name": "714fb09514c48669ffaa11e1324fa9ec.pak",
-                            "remote_filename": "patches/repair/714fb09514c48669ffaa11e1324fa9ec.pak",
-                            "remote_file_name": "patches/repair/714fb09514c48669ffaa11e1324fa9ec.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "714fb09514c48669ffaa11e1324fa9ec",
-                            "file_size": 34345174
+                            "filename": "bec9d844b28e1c452da8750eaf6f025d.pak",
+                            "file_name": "bec9d844b28e1c452da8750eaf6f025d.pak",
+                            "remote_filename": "patches/repair/bec9d844b28e1c452da8750eaf6f025d.pak",
+                            "remote_file_name": "patches/repair/bec9d844b28e1c452da8750eaf6f025d.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk500900-Windows.pak",
+                            "file_md5": "bec9d844b28e1c452da8750eaf6f025d",
+                            "file_size": 21528326
                         },
                         {
                             "type": "replace",
-                            "filename": "17d07f89a83f4890615a5935cc447ccb.pak",
-                            "file_name": "17d07f89a83f4890615a5935cc447ccb.pak",
-                            "remote_filename": "patches/repair/17d07f89a83f4890615a5935cc447ccb.pak",
-                            "remote_file_name": "patches/repair/17d07f89a83f4890615a5935cc447ccb.pak",
+                            "filename": "a441d528ab473b76ddd2ce39c839f7ef.pak",
+                            "file_name": "a441d528ab473b76ddd2ce39c839f7ef.pak",
+                            "remote_filename": "patches/repair/a441d528ab473b76ddd2ce39c839f7ef.pak",
+                            "remote_file_name": "patches/repair/a441d528ab473b76ddd2ce39c839f7ef.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "17d07f89a83f4890615a5935cc447ccb",
-                            "file_size": 4110966
+                            "file_md5": "a441d528ab473b76ddd2ce39c839f7ef",
+                            "file_size": 4113654
                         }
                     ]
                 }
@@ -310,9 +238,9 @@
                     "auther": "吃素的佩奇",
                     "target_language": "ja-JP",
                     "source": "PURPLE 日语 -> 简体中文",
-                    "latest_patch_version": "1.2.6.0",
-                    "changelog": "已支持12月17日版本。",
-                    "release_timestamp": 1797553800,
+                    "latest_patch_version": "1.2.7.0",
+                    "changelog": "已支持12月23日版本。",
+                    "release_timestamp": 1798016400,
                     "actions": [
                         {
                             "type": "remove",
@@ -348,32 +276,32 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "e18b2a4b9f973b550485721077341aea.pak",
-                            "file_name": "e18b2a4b9f973b550485721077341aea.pak",
-                            "remote_filename": "patches/e18b2a4b9f973b550485721077341aea.pak",
-                            "remote_file_name": "patches/e18b2a4b9f973b550485721077341aea.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "e18b2a4b9f973b550485721077341aea",
-                            "file_size": 34345174,
+                            "filename": "53a46b8eda93fb0a58aae5503cd0249a.pak",
+                            "file_name": "53a46b8eda93fb0a58aae5503cd0249a.pak",
+                            "remote_filename": "patches/53a46b8eda93fb0a58aae5503cd0249a.pak",
+                            "remote_file_name": "patches/53a46b8eda93fb0a58aae5503cd0249a.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk500900-Windows.pak",
+                            "file_md5": "53a46b8eda93fb0a58aae5503cd0249a",
+                            "file_size": 21528326,
                             "delta_patch_info": [
                                 {
-                                    "file_name": "54c150c12faac623e8620b53cdb924e7.dlt",
-                                    "remote_file_name": "patches/54c150c12faac623e8620b53cdb924e7.dlt",
-                                    "file_md5": "54c150c12faac623e8620b53cdb924e7",
-                                    "base_file_md5": "714fb09514c48669ffaa11e1324fa9ec",
+                                    "file_name": "59703b659b5b47d67916a2705ee03b8e.dlt",
+                                    "remote_file_name": "patches/59703b659b5b47d67916a2705ee03b8e.dlt",
+                                    "file_md5": "59703b659b5b47d67916a2705ee03b8e",
+                                    "base_file_md5": "bec9d844b28e1c452da8750eaf6f025d",
                                     "file_size": 106628
                                 }
                             ]
                         },
                         {
                             "type": "replace",
-                            "filename": "ea17d59d5efb981217999243f4fff311.pak",
-                            "file_name": "ea17d59d5efb981217999243f4fff311.pak",
-                            "remote_filename": "patches/ea17d59d5efb981217999243f4fff311.pak",
-                            "remote_file_name": "patches/ea17d59d5efb981217999243f4fff311.pak",
+                            "filename": "da0f11bdfff54bfe8b374578b2c7bb1e.pak",
+                            "file_name": "da0f11bdfff54bfe8b374578b2c7bb1e.pak",
+                            "remote_filename": "patches/da0f11bdfff54bfe8b374578b2c7bb1e.pak",
+                            "remote_file_name": "patches/da0f11bdfff54bfe8b374578b2c7bb1e.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "ea17d59d5efb981217999243f4fff311",
-                            "file_size": 4110966
+                            "file_md5": "da0f11bdfff54bfe8b374578b2c7bb1e",
+                            "file_size": 4113654
                         }
                     ]
                 },
@@ -382,9 +310,9 @@
                     "auther": "吃素的佩奇",
                     "target_language": "ja-JP",
                     "source": "PURPLE 日语 -> 繁體中文",
-                    "latest_patch_version": "1.2.6.0",
-                    "changelog": "已支持12月17日版本。",
-                    "release_timestamp": 1797553800,
+                    "latest_patch_version": "1.2.7.0",
+                    "changelog": "已支持12月23日版本。",
+                    "release_timestamp": 1798016400,
                     "actions": [
                         {
                             "type": "remove",
@@ -420,32 +348,32 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "2cc463459e57feeabb7fc964f92c2e96.pak",
-                            "file_name": "2cc463459e57feeabb7fc964f92c2e96.pak",
-                            "remote_filename": "patches/2cc463459e57feeabb7fc964f92c2e96.pak",
-                            "remote_file_name": "patches/2cc463459e57feeabb7fc964f92c2e96.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "2cc463459e57feeabb7fc964f92c2e96",
-                            "file_size": 34345174,
+                            "filename": "b29045fdc22df69dcfa28207f45efd40.pak",
+                            "file_name": "b29045fdc22df69dcfa28207f45efd40.pak",
+                            "remote_filename": "patches/b29045fdc22df69dcfa28207f45efd40.pak",
+                            "remote_file_name": "patches/b29045fdc22df69dcfa28207f45efd40.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk500900-Windows.pak",
+                            "file_md5": "b29045fdc22df69dcfa28207f45efd40",
+                            "file_size": 21528326,
                             "delta_patch_info": [
                                 {
-                                    "file_name": "7de405a79acf8c246df8c6ae8b7a2e68.dlt",
-                                    "remote_file_name": "patches/7de405a79acf8c246df8c6ae8b7a2e68.dlt",
-                                    "file_md5": "7de405a79acf8c246df8c6ae8b7a2e68",
-                                    "base_file_md5": "714fb09514c48669ffaa11e1324fa9ec",
+                                    "file_name": "29637b1ff3f5433e7cc6de05cefce6e0.dlt",
+                                    "remote_file_name": "patches/29637b1ff3f5433e7cc6de05cefce6e0.dlt",
+                                    "file_md5": "29637b1ff3f5433e7cc6de05cefce6e0",
+                                    "base_file_md5": "bec9d844b28e1c452da8750eaf6f025d",
                                     "file_size": 106628
                                 }
                             ]
                         },
                         {
                             "type": "replace",
-                            "filename": "74a9f7f2210cac314fefb8cd5e5bb5ba.pak",
-                            "file_name": "74a9f7f2210cac314fefb8cd5e5bb5ba.pak",
-                            "remote_filename": "patches/74a9f7f2210cac314fefb8cd5e5bb5ba.pak",
-                            "remote_file_name": "patches/74a9f7f2210cac314fefb8cd5e5bb5ba.pak",
+                            "filename": "e69c2698cafea0047490e3cfa3073670.pak",
+                            "file_name": "e69c2698cafea0047490e3cfa3073670.pak",
+                            "remote_filename": "patches/e69c2698cafea0047490e3cfa3073670.pak",
+                            "remote_file_name": "patches/e69c2698cafea0047490e3cfa3073670.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "74a9f7f2210cac314fefb8cd5e5bb5ba",
-                            "file_size": 4110966
+                            "file_md5": "e69c2698cafea0047490e3cfa3073670",
+                            "file_size": 4113654
                         }
                     ]
                 }
@@ -491,23 +419,23 @@
                         },
                         {
                             "type": "replace",
-                            "filename": "714fb09514c48669ffaa11e1324fa9ec.pak",
-                            "file_name": "714fb09514c48669ffaa11e1324fa9ec.pak",
-                            "remote_filename": "patches/repair/714fb09514c48669ffaa11e1324fa9ec.pak",
-                            "remote_file_name": "patches/repair/714fb09514c48669ffaa11e1324fa9ec.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk0-Windows.pak",
-                            "file_md5": "714fb09514c48669ffaa11e1324fa9ec",
-                            "file_size": 34345174
+                            "filename": "bec9d844b28e1c452da8750eaf6f025d.pak",
+                            "file_name": "bec9d844b28e1c452da8750eaf6f025d.pak",
+                            "remote_filename": "patches/repair/bec9d844b28e1c452da8750eaf6f025d.pak",
+                            "remote_file_name": "patches/repair/bec9d844b28e1c452da8750eaf6f025d.pak",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk500900-Windows.pak",
+                            "file_md5": "bec9d844b28e1c452da8750eaf6f025d",
+                            "file_size": 21528326
                         },
                         {
                             "type": "replace",
-                            "filename": "17d07f89a83f4890615a5935cc447ccb.pak",
-                            "file_name": "17d07f89a83f4890615a5935cc447ccb.pak",
-                            "remote_filename": "patches/repair/17d07f89a83f4890615a5935cc447ccb.pak",
-                            "remote_file_name": "patches/repair/17d07f89a83f4890615a5935cc447ccb.pak",
+                            "filename": "a441d528ab473b76ddd2ce39c839f7ef.pak",
+                            "file_name": "a441d528ab473b76ddd2ce39c839f7ef.pak",
+                            "remote_filename": "patches/repair/a441d528ab473b76ddd2ce39c839f7ef.pak",
+                            "remote_file_name": "patches/repair/a441d528ab473b76ddd2ce39c839f7ef.pak",
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
-                            "file_md5": "17d07f89a83f4890615a5935cc447ccb",
-                            "file_size": 4110966
+                            "file_md5": "a441d528ab473b76ddd2ce39c839f7ef",
+                            "file_size": 4113654
                         }
                     ]
                 }
