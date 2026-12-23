@@ -1,7 +1,7 @@
 {
     "cloud_bulletin": {
-        "latest_bulletin_version": "1.2.29.0",
-        "changelog": "2026.12.23 17:00:00 已支持12月23日 Steam & PURPLE 版本。",
+        "latest_bulletin_version": "1.2.30.0",
+        "changelog": "2026.12.23 17:40:00 12月23号汉化补丁应该是有问题，等补丁作者修复吧。",
         "release_timestamp": 1798016400
     },
     "servers_config": [
