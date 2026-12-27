@@ -1,8 +1,8 @@
 {
     "cloud_bulletin": {
-        "latest_bulletin_version": "1.2.30.0",
-        "changelog": "2026.12.23 17:40:00 ** 国际服汉化已失效 ** 。",
-        "release_timestamp": 1798016400
+        "latest_bulletin_version": "1.2.31.0",
+        "changelog": "2026.12.27 19:00:00 已支持12月23日 Steam & PURPLE 版本。",
+        "release_timestamp": 1798369200
     },
     "servers_config": [
         {
@@ -14,7 +14,98 @@
             ],
             "steam_url": "steam://rungameid/3393110",
             "purple_url": "--game-id A2_WW_L_GA_PURPLE",
-            "patch_branches": [],
+            "patch_branches": [
+                {
+                    "id": 131,
+                    "auther": "阿古阿古 · 吃素的佩奇",
+                    "target_language": "ja-JP",
+                    "source": "Steam 日语 -> 繁體中文",
+                    "latest_patch_version": "1.0.0.0",
+                    "changelog": "已支持12月23日版本。",
+                    "release_timestamp": 1798369200,
+                    "actions": [
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
+                        },
+                        {
+                            "type": "delete",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak"
+                        },
+                        {
+                            "type": "delete",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.sig"
+                        },
+                        {
+                            "type": "delete",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.ucas"
+                        },
+                        {
+                            "type": "delete",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.utoc"
+                        },
+                        {
+                            "type": "add",
+                            "filename": "8673bd129055209c4ed70410c6e8cdb5.dat",
+                            "file_name": "8673bd129055209c4ed70410c6e8cdb5.dat",
+                            "remote_filename": "patches/8673bd129055209c4ed70410c6e8cdb5.dat",
+                            "remote_file_name": "patches/8673bd129055209c4ed70410c6e8cdb5.dat",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\ja-JP\\L10NString.dat",
+                            "file_md5": "8673bd129055209c4ed70410c6e8cdb5",
+                            "file_size": 4013348
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "40ba2f2a0bd8c676d2be6848eb3d4790.ini",
+                            "file_name": "40ba2f2a0bd8c676d2be6848eb3d4790.ini",
+                            "remote_filename": "patches/40ba2f2a0bd8c676d2be6848eb3d4790.ini",
+                            "remote_file_name": "patches/40ba2f2a0bd8c676d2be6848eb3d4790.ini",
+                            "target_relative_path": "{LocalAppData}\\AION2\\Saved_Steam\\Config\\Windows\\GamePlatform.ini",
+                            "file_md5": "40ba2f2a0bd8c676d2be6848eb3d4790",
+                            "file_size": 1338
+                        },
+                        {
+                            "type": "add",
+                            "filename": "15f72fc9141123bbf376fbaa64144d66.ini",
+                            "file_name": "15f72fc9141123bbf376fbaa64144d66.ini",
+                            "remote_filename": "patches/15f72fc9141123bbf376fbaa64144d66.ini",
+                            "remote_file_name": "patches/15f72fc9141123bbf376fbaa64144d66.ini",
+                            "target_relative_path": "{LocalAppData}\\AION2\\Saved_Steam\\PersistentDownloadDir\\HotfixForNextBoot.ini",
+                            "readonly": true,
+                            "file_md5": "15f72fc9141123bbf376fbaa64144d66",
+                            "file_size": 35
+                        }
+                    ]
+                }
+            ],
             "repair_config": [
                 {
                     "actions": [
@@ -55,14 +146,12 @@
                             "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
                         },
                         {
-                            "type": "replace",
-                            "filename": "bec9d844b28e1c452da8750eaf6f025d.pak",
-                            "file_name": "bec9d844b28e1c452da8750eaf6f025d.pak",
-                            "remote_filename": "patches/repair/bec9d844b28e1c452da8750eaf6f025d.pak",
-                            "remote_file_name": "patches/repair/bec9d844b28e1c452da8750eaf6f025d.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk500900-Windows.pak",
-                            "file_md5": "bec9d844b28e1c452da8750eaf6f025d",
-                            "file_size": 21528326
+                            "type": "remove",
+                            "target_relative_path": "{LocalAppData}\\AION2\\Saved_Steam\\Config\\Windows\\GamePlatform.ini"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "{LocalAppData}\\AION2\\Saved_Steam\\PersistentDownloadDir\\HotfixForNextBoot.ini"
                         },
                         {
                             "type": "replace",
@@ -73,6 +162,36 @@
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
                             "file_md5": "a441d528ab473b76ddd2ce39c839f7ef",
                             "file_size": 4113654
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "2477a83b3322ce48b009758729c1b5e6.sig",
+                            "file_name": "2477a83b3322ce48b009758729c1b5e6.sig",
+                            "remote_filename": "patches/repair/2477a83b3322ce48b009758729c1b5e6.sig",
+                            "remote_file_name": "patches/repair/2477a83b3322ce48b009758729c1b5e6.sig",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.sig",
+                            "file_md5": "2477a83b3322ce48b009758729c1b5e6",
+                            "file_size": 1788
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "83b6a9c57c7c0ca4600e54ea997faee3.ucas",
+                            "file_name": "83b6a9c57c7c0ca4600e54ea997faee3.ucas",
+                            "remote_filename": "patches/repair/83b6a9c57c7c0ca4600e54ea997faee3.ucas",
+                            "remote_file_name": "patches/repair/83b6a9c57c7c0ca4600e54ea997faee3.ucas",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.ucas",
+                            "file_md5": "83b6a9c57c7c0ca4600e54ea997faee3",
+                            "file_size": 48
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "7ca1b6689a425c79ca9ecc8c843fcb31.utoc",
+                            "file_name": "7ca1b6689a425c79ca9ecc8c843fcb31.utoc",
+                            "remote_filename": "patches/repair/7ca1b6689a425c79ca9ecc8c843fcb31.utoc",
+                            "remote_file_name": "patches/repair/7ca1b6689a425c79ca9ecc8c843fcb31.utoc",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.utoc",
+                            "file_md5": "7ca1b6689a425c79ca9ecc8c843fcb31",
+                            "file_size": 1297
                         }
                     ]
                 }
@@ -87,7 +206,98 @@
             ],
             "steam_url": "steam://rungameid/3393110",
             "purple_url": "--game-id A2_WW_L_GA_PURPLE",
-            "patch_branches": [],
+            "patch_branches": [
+                {
+                    "id": 131,
+                    "auther": "阿古阿古 · 吃素的佩奇",
+                    "target_language": "ja-JP",
+                    "source": "Steam 日语 -> 繁體中文",
+                    "latest_patch_version": "1.0.0.0",
+                    "changelog": "已支持12月23日版本。",
+                    "release_timestamp": 1798369200,
+                    "actions": [
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\en-US\\L10NString.dat"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk999999-Windows_999_P.pak"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\en-US\\pakchunk999999-Windows_999_P.pak"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Aion2\\Binaries\\Win64\\dxgi.dll"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\en-US\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja\\Engine.locres"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
+                        },
+                        {
+                            "type": "delete",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak"
+                        },
+                        {
+                            "type": "delete",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.sig"
+                        },
+                        {
+                            "type": "delete",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.ucas"
+                        },
+                        {
+                            "type": "delete",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.utoc"
+                        },
+                        {
+                            "type": "add",
+                            "filename": "8673bd129055209c4ed70410c6e8cdb5.dat",
+                            "file_name": "8673bd129055209c4ed70410c6e8cdb5.dat",
+                            "remote_filename": "patches/8673bd129055209c4ed70410c6e8cdb5.dat",
+                            "remote_file_name": "patches/8673bd129055209c4ed70410c6e8cdb5.dat",
+                            "target_relative_path": "Aion2\\Content\\L10N\\Text\\ja-JP\\L10NString.dat",
+                            "file_md5": "8673bd129055209c4ed70410c6e8cdb5",
+                            "file_size": 4013348
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "40ba2f2a0bd8c676d2be6848eb3d4790.ini",
+                            "file_name": "40ba2f2a0bd8c676d2be6848eb3d4790.ini",
+                            "remote_filename": "patches/40ba2f2a0bd8c676d2be6848eb3d4790.ini",
+                            "remote_file_name": "patches/40ba2f2a0bd8c676d2be6848eb3d4790.ini",
+                            "target_relative_path": "{LocalAppData}\\AION2\\Saved_Global\\Config\\Windows\\GamePlatform.ini",
+                            "file_md5": "40ba2f2a0bd8c676d2be6848eb3d4790",
+                            "file_size": 1338
+                        },
+                        {
+                            "type": "add",
+                            "filename": "15f72fc9141123bbf376fbaa64144d66.ini",
+                            "file_name": "15f72fc9141123bbf376fbaa64144d66.ini",
+                            "remote_filename": "patches/15f72fc9141123bbf376fbaa64144d66.ini",
+                            "remote_file_name": "patches/15f72fc9141123bbf376fbaa64144d66.ini",
+                            "target_relative_path": "{LocalAppData}\\AION2\\Saved_Global\\PersistentDownloadDir\\HotfixForNextBoot.ini",
+                            "readonly": true,
+                            "file_md5": "15f72fc9141123bbf376fbaa64144d66",
+                            "file_size": 35
+                        }
+                    ]
+                }
+            ],
             "repair_config": [
                 {
                     "actions": [
@@ -128,14 +338,12 @@
                             "target_relative_path": "Engine\\Content\\Localization\\Engine\\Platforms\\Windows\\ja-JP\\Engine.locres"
                         },
                         {
-                            "type": "replace",
-                            "filename": "bec9d844b28e1c452da8750eaf6f025d.pak",
-                            "file_name": "bec9d844b28e1c452da8750eaf6f025d.pak",
-                            "remote_filename": "patches/repair/bec9d844b28e1c452da8750eaf6f025d.pak",
-                            "remote_file_name": "patches/repair/bec9d844b28e1c452da8750eaf6f025d.pak",
-                            "target_relative_path": "Aion2\\Content\\Paks\\pakchunk500900-Windows.pak",
-                            "file_md5": "bec9d844b28e1c452da8750eaf6f025d",
-                            "file_size": 21528326
+                            "type": "remove",
+                            "target_relative_path": "{LocalAppData}\\AION2\\Saved_Global\\Config\\Windows\\GamePlatform.ini"
+                        },
+                        {
+                            "type": "remove",
+                            "target_relative_path": "{LocalAppData}\\AION2\\Saved_Global\\PersistentDownloadDir\\HotfixForNextBoot.ini"
                         },
                         {
                             "type": "replace",
@@ -146,6 +354,36 @@
                             "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.pak",
                             "file_md5": "a441d528ab473b76ddd2ce39c839f7ef",
                             "file_size": 4113654
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "2477a83b3322ce48b009758729c1b5e6.sig",
+                            "file_name": "2477a83b3322ce48b009758729c1b5e6.sig",
+                            "remote_filename": "patches/repair/2477a83b3322ce48b009758729c1b5e6.sig",
+                            "remote_file_name": "patches/repair/2477a83b3322ce48b009758729c1b5e6.sig",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.sig",
+                            "file_md5": "2477a83b3322ce48b009758729c1b5e6",
+                            "file_size": 1788
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "83b6a9c57c7c0ca4600e54ea997faee3.ucas",
+                            "file_name": "83b6a9c57c7c0ca4600e54ea997faee3.ucas",
+                            "remote_filename": "patches/repair/83b6a9c57c7c0ca4600e54ea997faee3.ucas",
+                            "remote_file_name": "patches/repair/83b6a9c57c7c0ca4600e54ea997faee3.ucas",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.ucas",
+                            "file_md5": "83b6a9c57c7c0ca4600e54ea997faee3",
+                            "file_size": 48
+                        },
+                        {
+                            "type": "replace",
+                            "filename": "7ca1b6689a425c79ca9ecc8c843fcb31.utoc",
+                            "file_name": "7ca1b6689a425c79ca9ecc8c843fcb31.utoc",
+                            "remote_filename": "patches/repair/7ca1b6689a425c79ca9ecc8c843fcb31.utoc",
+                            "remote_file_name": "patches/repair/7ca1b6689a425c79ca9ecc8c843fcb31.utoc",
+                            "target_relative_path": "Aion2\\Content\\Paks\\L10N\\Text\\ja-JP\\pakchunk503000-Windows_0_P.utoc",
+                            "file_md5": "7ca1b6689a425c79ca9ecc8c843fcb31",
+                            "file_size": 1297
                         }
                     ]
                 }

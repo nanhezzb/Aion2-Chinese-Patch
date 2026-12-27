@@ -18,11 +18,11 @@
         ]
     },
     "client_update": {
-        "latest_client_version": "2.3.3.0",
-        "min_required_version": "2.3.2.0",
+        "latest_client_version": "2.3.4.0",
+        "min_required_version": "2.3.4.0",
         "client_download_url_minor": "https://github.com/nanhezzb/Aion2-Chinese-Patch/releases/latest",
         "client_download_url_main": "https://www.kdocs.cn/l/cf9KkRNTpqhb",
-        "changelog": "* 2.3.3.0 更新日志 *\r\n其他调整：补丁选择界面增加补丁作者和补丁说明信息。",
-        "file_timestamp": 1797822000
+        "changelog": "* 2.3.4.0 更新日志 *\r\n补丁更新：已支持12月23日 Steam & PURPLE 版本。\r\n问题修复：修复增量补丁提示出现时机错误问题。",
+        "file_timestamp": 1798369200
     }
 }
