@@ -89,6 +89,7 @@
                             "remote_filename": "patches/40ba2f2a0bd8c676d2be6848eb3d4790.ini",
                             "remote_file_name": "patches/40ba2f2a0bd8c676d2be6848eb3d4790.ini",
                             "target_relative_path": "{LocalAppData}\\AION2\\Saved_Steam\\Config\\Windows\\GamePlatform.ini",
+                            "ignore_verify": true,
                             "file_md5": "40ba2f2a0bd8c676d2be6848eb3d4790",
                             "file_size": 1338
                         },

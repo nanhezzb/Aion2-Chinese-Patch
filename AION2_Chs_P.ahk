@@ -8,8 +8,8 @@
 ;@Ahk2Exe-SetName AION2 Chs Patch
 ;@Ahk2Exe-SetOrigFilename AION2_Chs_P.exe
 ;@Ahk2Exe-SetProductName AION2 Chs Patch
-;@Ahk2Exe-SetDescription AION2 一键汉化工具
-;@Ahk2Exe-SetVersion 2.3.3.0
+;@Ahk2Exe-SetDescription AION2 免费一键汉化工具
+;@Ahk2Exe-SetVersion 2.3.4.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
 ;@Ahk2Exe-AddResource .\AutoHotkey\app.png, APP_PNG
@@ -62,8 +62,8 @@ UniqueInstance.Ensure(Map(
 ; ==============================================================================
 global g_ProjectName := "AION2 Chs Patch"
 global g_ProjectNameSC := "AION2 免费一键汉化工具"
-global g_CurrentAppVersion := "2.3.3"
-global g_CurrentAppVersionString := "2.3.3"
+global g_CurrentAppVersion := "2.3.4"
+global g_CurrentAppVersionString := "2.3.4"
 global g_LastSeenBulletinVersion := "1.0.0.0"
 global g_ConfigFile := "config.ini"
 global g_AppManifestFilename := "app_manifest.json"
@@ -157,7 +157,7 @@ A_IconTip := g_ProjectNameSC
 ; ==============================================================================
 ; 主界面 GUI 构建
 ; ==============================================================================
-global MainGui := Gui(, g_ProjectNameSC . " v" . g_CurrentAppVersionString . " - 非 dll 侵入式 更安全")
+global MainGui := Gui(, g_ProjectNameSC . " v" . g_CurrentAppVersionString . " - 安全 · 非 DLL · 非侵入式")
 MainGui.SetFont("s9", "Microsoft YaHei")
 global TabCtrl := MainGui.Add("Tab3", "x-1 y10 w574 h480", [
     "一键汉化",
@@ -1269,7 +1269,10 @@ GetLocalPatchInfo() {
                         IsInvalidated := true
                         break
                     }
-                    if (ExpectedMd5 != "" && ExpectedMd5 != "d41d8cd98f00b204e9800998ecf8427e") {
+                    ; [IG] ignore_verify: true 的动作（游戏运行时会写入配置的 ini 类文件）跳过 MD5 对比，
+                    ; 仅保留存在性检查——游戏写回配置改变文件内容属正常状态，不应判失效、不应误清备份目录。
+                    ; 修复环境与覆盖链路不受此参数影响（仍按 MD5 正常恢复）。
+                    if (!SafeBool(SafeGet(Act, "ignore_verify", false)) && ExpectedMd5 != "" && ExpectedMd5 != "d41d8cd98f00b204e9800998ecf8427e") {
                         if (HashFileMd5(TargetPath) != ExpectedMd5) {
                             IsInvalidated := true
                             break
@@ -1335,9 +1338,8 @@ HandlePatchInvalidated(IsSilent := false) {
                         Parsed := JSON.parse(FileRead(TestManifest, "UTF-8"))
                         if (Type(Parsed) == "Map" && Parsed.Has("install_path")) {
                             if (StrLower(PathUtil.Normalize(Parsed["install_path"])) == StrLower(NormalizedInstallPath)) {
-                                try {
-                                    DirDelete(A_LoopFileFullPath, 1)
-                                }
+                                ; [E3] 强制删除（递归清只读），静默路径下避免只读备份静默残留
+                                ForceDeleteDirectory(A_LoopFileFullPath)
                             }
                         }
                     }
@@ -1488,8 +1490,9 @@ ExecuteChinesePatch(PatchBranch, IsUpdate := false) {
             return
         }
         BranchId := PatchBranch["id"]
-        ; ── 增量基线预检（只读）：目标文件 MD5 计入缓存供增量匹配复用；
-        ; 仅当出现任何已知来源都无法解释的文件状态时才打断流程（MsgId 1006）
+        ; ── 增量基线预检（只读）：仅对配置了 delta_patch_info 的 replace 动作做基线校验；
+        ; 目标文件 MD5 计入缓存供后续链路复用（未覆盖路径现算回填）；
+        ; 未配置增量的动作无论本机状态如何均走全量覆盖，不触发 MsgId 1006
         SetStatusBarText("正在校验本地补丁文件基线…")
         Anomalies := PrecheckPatchBranch(ActionsArray)
         SetStatusBarText()
@@ -1605,8 +1608,13 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
                 continue
             }
             ; ── ① 目标文件已是目标版本（add/replace 通用）：零下载零写盘，直接视为就绪 ──
-            if ((ActType == "add" || ActType == "replace") && Act["file_md5"] != "" && GetLocalTargetMd5Cached(ResolveTargetPath(SafeGet(Act, "target_relative_path", ""))) == Act["file_md5"]) {
+            TargetPath := ResolveTargetPath(SafeGet(Act, "target_relative_path", ""))
+            if ((ActType == "add" || ActType == "replace") && Act["file_md5"] != "" && GetLocalTargetMd5Cached(TargetPath) == Act["file_md5"]) {
                 SetStatusBarText("文件 [" . Act["file_name"] . "] 已是目标版本，跳过下载与应用。")
+                ; [B6] 文件已是目标版本但可能被手动解除只读，按配置补设只读属性
+                if (SafeBool(SafeGet(Act, "readonly", false))) {
+                    SetFileReadOnly(TargetPath, true)
+                }
                 continue
             }
             ; ── ② 增量优先：replace 动作尝试基线匹配的增量包，失败静默回退全量 ──
@@ -1646,9 +1654,7 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
         if !DirExist(BackupRootDir) {
             DirCreate(BackupRootDir)
         }
-        TipText := "AION2 Chs Patch 备份文件夹，删除之前先撤销汉化。`r`n`r`n如果语言文件丢失导致错乱，在 PURPLE · Steam 修复文件。"
-            . "`r`nPURPLE : AION2 - 游戏设置 - 检查文件；"
-            . "`r`nSteam : AION2 - 属性 - 已安装的文件 - 验证游戏文件的完整性；"
+        TipText := "AION2 Chs Patch 备份文件夹，删除之前先撤销汉化。`r`n`r`n如果语言文件丢失导致错乱，在 PURPLE · Steam 修复文件。" . "`r`nPURPLE : AION2 - 游戏设置 - 检查文件；" . "`r`nSteam : AION2 - 属性 - 已安装的文件 - 验证游戏文件的完整性；"
         if !FileExist(BackupTextFile) {
             FileAppend(TipText, BackupTextFile, "UTF-8-RAW")
         }
@@ -1666,7 +1672,10 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
             SplitPath(BackupPath, , &BDir)
             if (Act["type"] == "remove") {
                 if FileExist(FinalPath) {
-                    FileDelete(FinalPath)
+                    ; [B3] 目标可能被旧版补丁设置为只读（更新版本时删旧文件），强制删除；失败中断
+                    if (!ForceDeleteFile(FinalPath)) {
+                        throw Error("无法删除文件 [" . Act["file_name"] . "]，请关闭游戏后重试。")
+                    }
                 }
             } else if (Act["type"] == "delete") {
                 if FileExist(FinalPath) {
@@ -1675,8 +1684,13 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
                     }
                     if !FileExist(BackupPath) {
                         FileCopy(FinalPath, BackupPath, 1)
+                        ; [B4] FileCopy 保留只读属性，备份副本必须清除，避免撤销时删除备份失败
+                        ClearFileReadOnly(BackupPath)
                     }
-                    FileDelete(FinalPath)
+                    ; [B4] 目标可能只读，强制删除；失败中断
+                    if (!ForceDeleteFile(FinalPath)) {
+                        throw Error("无法删除文件 [" . Act["file_name"] . "]，请关闭游戏后重试。")
+                    }
                 }
             } else if (Act["type"] == "add" || Act["type"] == "replace" || Act["type"] == "run") {
                 if (Act["file_md5"] == "d41d8cd98f00b204e9800998ecf8427e") {
@@ -1689,9 +1703,16 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
                         }
                         if !FileExist(BackupPath) {
                             FileCopy(FinalPath, BackupPath, 1)
+                            ; [B5] 备份副本清除只读，防止传染备份目录
+                            ClearFileReadOnly(BackupPath)
                         }
                     }
+                    ; [F1] WriteFileAtomic 内部已对只读目标做防御
                     WriteFileAtomic(FinalPath, "")
+                    ; [B5] 空文件占位同样按配置设置只读
+                    if (SafeBool(SafeGet(Act, "readonly", false))) {
+                        SetFileReadOnly(FinalPath, true)
+                    }
                 } else {
                     KeyName := Act["remote_file_name"]
                     if TempDownloadList.Has(KeyName) {
@@ -1704,9 +1725,19 @@ ApplyPatchBranch(PatchBranch, ActionsArray, BranchId, IsUpdate := false) {
                             }
                             if !FileExist(BackupPath) {
                                 FileCopy(FinalPath, BackupPath, 1)
+                                ; [B4] 备份副本清除只读（原文件可能只读，防传染备份目录）
+                                ClearFileReadOnly(BackupPath)
                             }
                         }
+                        ; [B1] 覆盖前清除目标只读（重复汉化覆盖只读旧补丁文件，如 HotfixForNextBoot.ini）
+                        if (FileExist(FinalPath)) {
+                            ClearFileReadOnly(FinalPath)
+                        }
                         FileCopy(TempDownloadList[KeyName]["src"], FinalPath, 1)
+                        ; [B2] 按配置设置只读属性（核心新功能；增量路径产物也经此统一落盘）
+                        if (SafeBool(SafeGet(Act, "readonly", false))) {
+                            SetFileReadOnly(FinalPath, true)
+                        }
                     }
                 }
             }
@@ -1913,9 +1944,8 @@ DoRestorePatchInternal(IsSilent := false) {
         if (ActType == "run") {
             FinalPath := ResolveTargetPath(RelPath)
             if FileExist(FinalPath) {
-                try {
-                    FileDelete(FinalPath)
-                } catch {
+                ; [C1] 补丁依赖文件可能被设为只读，强制删除
+                if (!ForceDeleteFile(FinalPath)) {
                     FailedFiles.Push(RelPath)
                 }
             }
@@ -1936,9 +1966,8 @@ DoRestorePatchInternal(IsSilent := false) {
         SplitPath(FinalPath, , &FDir)
         if (ActType == "add") {
             if FileExist(FinalPath) {
-                try {
-                    FileDelete(FinalPath)
-                } catch {
+                ; [C1] 补丁释放的文件可能被设为只读（如 HotfixForNextBoot.ini），强制删除
+                if (!ForceDeleteFile(FinalPath)) {
                     FailedFiles.Push(RelPath)
                 }
             }
@@ -1955,7 +1984,13 @@ DoRestorePatchInternal(IsSilent := false) {
                 }
             }
             try {
+                ; [C2] 目标位置若残留只读文件（补丁曾对 replace 目标设只读），覆盖前必须清除
+                if (FileExist(FinalPath)) {
+                    ClearFileReadOnly(FinalPath)
+                }
                 FileCopy(BackupPath, FinalPath, 1)
+                ; [C2] 备份文件可能携带只读属性（历史遗留），删除前防御性清除
+                ClearFileReadOnly(BackupPath)
                 FileDelete(BackupPath)
             } catch {
                 FailedFiles.Push(RelPath)
@@ -1972,9 +2007,8 @@ DoRestorePatchInternal(IsSilent := false) {
         SaveAllConfig()
     }
     if (FailedFiles.Length == 0 && DirExist(BackupRootDir)) {
-        try {
-            DirDelete(BackupRootDir, 1)
-        }
+        ; [E1] 递归清除只读后删除备份目录，防止只读残留导致 DirDelete 失败、目录静默残留
+        ForceDeleteDirectory(BackupRootDir)
     }
     if (FailedFiles.Length > 0) {
         FailMessage := "部分备份文件还原失败，建议在 Steam - 验证游戏文件的完整性 / PURPLE - 检查文件。"
@@ -2067,22 +2101,17 @@ OnDiagButtonClick(*) {
             PatchFiles.Push(Item)
         }
     }
-    TextReport := Format("==== {} 诊断报告 ====`r`n", g_ProjectName)
-        . Format("当前服务器: {}`r`n", ServerName)
-        . Format("游戏安装目录: {}`r`n", g_InstallPath)
-        . Format("检测文件总数: {} 项 (安装目录: {} 项, 备份目录: {} 项, 其他文件: {} 项)`r`n", DiagReportList.Length, PatchFiles.Length, BackupFiles.Length, OtherFiles.Length)
-        . "==================================================`r`n`r`n"
+    TextReport := Format("==== {} 诊断报告 ====`r`n", g_ProjectName) . Format("当前服务器: {}`r`n", ServerName) . Format("游戏安装目录: {}`r`n", g_InstallPath) . Format("检测文件总数: {} 项 (安装目录: {} 项, 备份目录: {} 项, 其他文件: {} 项)`r`n", DiagReportList.Length, PatchFiles.Length, BackupFiles.Length, OtherFiles.Length) . "==================================================`r`n`r`n"
     TextReport .= "一、 游戏安装目录信息`r`n"
     TextReport .= "--------------------------------------------------`r`n"
     if (PatchFiles.Length > 0) {
         for Index, Item in PatchFiles {
-            TextReport .= Format("[{}] 相对路径: {}`r`n", Index, Item["relative_path"])
-                . Format("    绝对路径: {}`r`n", Item["full_path"])
+            TextReport .= Format("[{}] 相对路径: {}`r`n", Index, Item["relative_path"]) . Format(" 绝对路径: {}`r`n", Item["full_path"])
             if (Item["file_exists"]) {
-                TextReport .= Format("    文件状态: 存在 | 大小: {} ({} 字节)`r`n", Item["file_size_formatted"], Item["file_size"])
-                    . Format("    实际 MD5: {}`r`n", Item["file_md5"])
+                ; [G5-展示] 补充只读状态（HotfixForNextBoot.ini 等只读补丁文件在此段展示）
+                TextReport .= Format(" 文件状态: 存在 | 大小: {} ({} 字节) | 只读: {}`r`n", Item["file_size_formatted"], Item["file_size"], (Item.Has("file_readonly") ? (Item["file_readonly"] ? "是" : "否") : "未知")) . Format(" 实际 MD5: {}`r`n", Item["file_md5"])
             } else {
-                TextReport .= "    文件状态: 不存在`r`n"
+                TextReport .= " 文件状态: 不存在`r`n"
             }
             TextReport .= "--------------------------------------------------`r`n"
         }
@@ -2094,13 +2123,11 @@ OnDiagButtonClick(*) {
     TextReport .= "--------------------------------------------------`r`n"
     if (BackupFiles.Length > 0) {
         for Index, Item in BackupFiles {
-            TextReport .= Format("[{}] 相对路径: {}`r`n", Index, Item["relative_path"])
-                . Format("    绝对路径: {}`r`n", Item["full_path"])
+            TextReport .= Format("[{}] 相对路径: {}`r`n", Index, Item["relative_path"]) . Format(" 绝对路径: {}`r`n", Item["full_path"])
             if (Item["file_exists"]) {
-                TextReport .= Format("    文件状态: 存在 | 大小: {} ({} 字节)`r`n", Item["file_size_formatted"], Item["file_size"])
-                    . Format("    实际 MD5: {}`r`n", Item["file_md5"])
+                TextReport .= Format(" 文件状态: 存在 | 大小: {} ({} 字节) | 只读: {}`r`n", Item["file_size_formatted"], Item["file_size"], (Item.Has("file_readonly") ? (Item["file_readonly"] ? "是" : "否") : "未知")) . Format(" 实际 MD5: {}`r`n", Item["file_md5"])
             } else {
-                TextReport .= "    文件状态: 不存在`r`n"
+                TextReport .= " 文件状态: 不存在`r`n"
             }
             TextReport .= "--------------------------------------------------`r`n"
         }
@@ -2114,10 +2141,10 @@ OnDiagButtonClick(*) {
         for Index, Item in OtherFiles {
             TextReport .= Format("[{}] 绝对路径: {}`r`n", Index, Item["full_path"])
             if (Item["file_exists"]) {
-                TextReport .= Format("    文件状态: 存在 | 大小: {} ({} 字节)`r`n", Item["file_size_formatted"], Item["file_size"])
-                    . Format("    实际 MD5: {}`r`n", Item["file_md5"])
+                ; [G5-展示] 补充只读状态（与安装目录/备份段保持一致）
+                TextReport .= Format(" 文件状态: 存在 | 大小: {} ({} 字节) | 只读: {}`r`n", Item["file_size_formatted"], Item["file_size"], (Item.Has("file_readonly") ? (Item["file_readonly"] ? "是" : "否") : "未知")) . Format(" 实际 MD5: {}`r`n", Item["file_md5"])
             } else {
-                TextReport .= "    文件状态: 不存在`r`n"
+                TextReport .= " 文件状态: 不存在`r`n"
             }
             TextReport .= "--------------------------------------------------`r`n"
         }
@@ -2918,6 +2945,8 @@ WriteFileAtomic(FilePath, TextContent := "") {
         FileObj.Write(TextContent)
         FileObj.Close()
         if FileExist(FilePath) {
+            ; [F1] 目标可能被前一轮汉化设置为只读（空文件占位动作等场景），先清除再覆盖
+            ClearFileReadOnly(FilePath)
             FileDelete(FilePath)
         }
         FileMove(TmpFile, FilePath, 1)
@@ -2980,6 +3009,88 @@ HashFileMd5(FilePath) {
     } catch {
         return ""
     }
+}
+
+; ==============================================================================
+; 只读属性辅助模块（新增）
+; Windows 下 FileCopy 会保留只读属性，FileDelete / FileCopy 覆盖 / DirDelete
+; 对只读目标均会失败，故所有删除与覆盖动作前必须先清除只读，写入完成后按配置回设。
+; ==============================================================================
+
+; 布尔值安全解析：兼容 1/0、true/false、"true"/"false" 等形式
+SafeBool(Val, DefaultVal := false) {
+    if (Val = 1 || Val = "true") {
+        return true
+    }
+    if (Val = 0 || Val = "false" || Val = "") {
+        return false
+    }
+    return DefaultVal
+}
+
+; 判断文件是否具有只读属性
+FileIsReadOnly(FilePath) {
+    if (!FileExist(FilePath)) {
+        return false
+    }
+    try {
+        return InStr(FileGetAttrib(FilePath), "R") ? true : false
+    } catch {
+        return false
+    }
+}
+
+; 设置/清除文件只读属性；文件被占用时失败返回 false
+SetFileReadOnly(FilePath, IsReadOnly) {
+    if (!FileExist(FilePath)) {
+        return false
+    }
+    try {
+        HasR := InStr(FileGetAttrib(FilePath), "R") ? true : false
+        if (IsReadOnly != HasR) {
+            FileSetAttrib(IsReadOnly ? "+R" : "-R", FilePath)
+        }
+        return true
+    } catch {
+        return false
+    }
+}
+
+; 清除文件只读属性（删除/覆盖前调用）
+ClearFileReadOnly(FilePath) {
+    return SetFileReadOnly(FilePath, false)
+}
+
+; 强制删除文件：先清只读再删；文件不存在视为成功
+ForceDeleteFile(FilePath) {
+    if (!FileExist(FilePath)) {
+        return true
+    }
+    ClearFileReadOnly(FilePath)
+    try {
+        FileDelete(FilePath)
+        return true
+    } catch {
+        return false
+    }
+}
+
+; 强制删除目录：递归清除内部全部文件只读属性后再删除，防止 DirDelete 失败残留
+ForceDeleteDirectory(DirPath) {
+    if (!DirExist(DirPath)) {
+        return true
+    }
+    try {
+        loop files, DirPath . "\*.*", "R" {
+            try {
+                ClearFileReadOnly(A_LoopFileFullPath)
+            }
+        }
+    }
+    try {
+        DirDelete(DirPath, 1)
+    }
+    return !DirExist(DirPath)
 }
 
 HashStringMd5(Text) {
@@ -3138,7 +3249,9 @@ NormalizeServerConfig(ServersArray) {
                         }
                         ActMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
                         ActSize := SafeNumber(SafeGet(Act, "file_size", 0), 0)
-                        SafeAct := Map("type", ActType, "file_name", FileNameVal, "remote_file_name", CleanRemoteUrl, "target_relative_path", CleanTargetPath, "file_md5", ActMd5, "file_size", ActSize, "hide", SafeGet(Act, "hide", false), "is_remote_url", IsRemoteUrl, "delta_patch_info", ParseDeltaPatchInfo(ActMd5, ActSize, SafeGet(Act, "delta_patch_info", "")))
+                        ; [A1] readonly + ignore_verify 键（服务端可对游戏运行时会写入的 ini 类文件设 ignore_verify: true，
+                        ; 仅影响 GetLocalPatchInfo 失效检测的 MD5 对比；修复/覆盖链路不受影响）
+                        SafeAct := Map("type", ActType, "file_name", FileNameVal, "remote_file_name", CleanRemoteUrl, "target_relative_path", CleanTargetPath, "file_md5", ActMd5, "file_size", ActSize, "hide", SafeGet(Act, "hide", false), "is_remote_url", IsRemoteUrl, "delta_patch_info", ParseDeltaPatchInfo(ActMd5, ActSize, SafeGet(Act, "delta_patch_info", "")), "readonly", SafeBool(SafeGet(Act, "readonly", false)), "ignore_verify", SafeBool(SafeGet(Act, "ignore_verify", false)))
                         SafeBr["actions"].Push(SafeAct)
                     }
                 }
@@ -3178,7 +3291,8 @@ NormalizeServerConfig(ServersArray) {
                         if (CleanTargetPath == "" || InStr(CleanTargetPath, "..")) {
                             continue
                         }
-                        SafeAct := Map("type", ActType, "file_name", FileNameVal, "remote_file_name", CleanRemoteUrl, "target_relative_path", CleanTargetPath, "file_md5", StrLower(SafeString(SafeGet(Act, "file_md5", ""))), "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0), "hide", SafeGet(Act, "hide", false), "is_remote_url", IsRemoteUrl, "delta_patch_info", [])
+                        ; [A2] 修复配置动作同样补充 readonly + ignore_verify 键（独立构造语句）
+                        SafeAct := Map("type", ActType, "file_name", FileNameVal, "remote_file_name", CleanRemoteUrl, "target_relative_path", CleanTargetPath, "file_md5", StrLower(SafeString(SafeGet(Act, "file_md5", ""))), "file_size", SafeNumber(SafeGet(Act, "file_size", 0), 0), "hide", SafeGet(Act, "hide", false), "is_remote_url", IsRemoteUrl, "delta_patch_info", [], "readonly", SafeBool(SafeGet(Act, "readonly", false)), "ignore_verify", SafeBool(SafeGet(Act, "ignore_verify", false)))
                         SafeRC["actions"].Push(SafeAct)
                     }
                 }
@@ -3831,12 +3945,14 @@ GetPatchDiagnosticData() {
                     continue
                 }
                 ProcessedPaths[PathKey] := true
-                FileInfo := Map("category", "InstallDir", "branch_index", BranchIndex, "action_index", ActionIndex, "relative_path", RelPath, "full_path", TargetPath, "file_exists", false, "file_size", -1, "file_size_formatted", "0 B", "file_md5", "")
+                ; [G5] 新增 file_readonly 字段
+                FileInfo := Map("category", "InstallDir", "branch_index", BranchIndex, "action_index", ActionIndex, "relative_path", RelPath, "full_path", TargetPath, "file_exists", false, "file_size", -1, "file_size_formatted", "0 B", "file_md5", "", "file_readonly", false)
                 if FileExist(TargetPath) {
                     FileInfo["file_exists"] := true
                     FileInfo["file_size"] := FileGetSize(TargetPath)
                     FileInfo["file_size_formatted"] := FormatFileSize(FileInfo["file_size"])
                     FileInfo["file_md5"] := HashFileMd5(TargetPath)
+                    FileInfo["file_readonly"] := FileIsReadOnly(TargetPath)
                 }
                 DiagReportList.Push(FileInfo)
             }
@@ -3857,7 +3973,7 @@ GetPatchDiagnosticData() {
                 continue
             }
             ProcessedPaths[PathKey] := true
-            FileInfo := Map("category", "BackupDir", "relative_path", "rawBackup\" . RelPath, "full_path", NormalizedLoopPath, "file_exists", true, "file_size", A_LoopFileSize, "file_size_formatted", FormatFileSize(A_LoopFileSize), "file_md5", HashFileMd5(NormalizedLoopPath))
+            FileInfo := Map("category", "BackupDir", "relative_path", "rawBackup\" . RelPath, "full_path", NormalizedLoopPath, "file_exists", true, "file_size", A_LoopFileSize, "file_size_formatted", FormatFileSize(A_LoopFileSize), "file_md5", HashFileMd5(NormalizedLoopPath), "file_readonly", FileIsReadOnly(NormalizedLoopPath))
             DiagReportList.Push(FileInfo)
         }
     }
@@ -3874,12 +3990,13 @@ GetPatchDiagnosticData() {
             continue
         }
         ProcessedPaths[PathKey] := true
-        FileInfo := Map("category", "OtherFiles", "full_path", NormalizedPath, "file_exists", false, "file_size", -1, "file_size_formatted", "0 B", "file_md5", "")
+        FileInfo := Map("category", "OtherFiles", "full_path", NormalizedPath, "file_exists", false, "file_size", -1, "file_size_formatted", "0 B", "file_md5", "", "file_readonly", false)
         if FileExist(NormalizedPath) {
             FileInfo["file_exists"] := true
             FileInfo["file_size"] := FileGetSize(NormalizedPath)
             FileInfo["file_size_formatted"] := FormatFileSize(FileInfo["file_size"])
             FileInfo["file_md5"] := HashFileMd5(NormalizedPath)
+            FileInfo["file_readonly"] := FileIsReadOnly(NormalizedPath)
         }
         DiagReportList.Push(FileInfo)
     }
@@ -3935,7 +4052,7 @@ ExecuteRepairConfig(ServerMap) {
         SetStatusBarText()
         MainStatusBar.SetText("`t正在检查修复文件的本地缓存与 MD5…")
         EmptyMd5 := "d41d8cd98f00b204e9800998ecf8427e"
-        ; ── 第一循环：目标文件官方版本判定 + 缓存校验 + 按需下载 ──
+        ; ── 第一循环：目标文件官方版本判定 + 缓存校验 + 按需下载（只读不影响 MD5 读取，无需改动）──
         loop ActionsArray.Length {
             Act := ActionsArray[A_Index]
             ActType := SafeGet(Act, "type", "add")
@@ -4014,7 +4131,10 @@ ExecuteRepairConfig(ServerMap) {
             try {
                 if (ActType == "remove" || ActType == "delete") {
                     if FileExist(FinalPath) {
-                        FileDelete(FinalPath)
+                        ; [D1] 修复目标可能被汉化补丁设为只读（如 HotfixForNextBoot.ini），强制删除
+                        if (!ForceDeleteFile(FinalPath)) {
+                            throw Error("文件 [" . Act["file_name"] . "] 删除失败，可能被其他进程占用。")
+                        }
                     }
                 } else if (ActType == "add" || ActType == "replace") {
                     TotalCount++
@@ -4026,20 +4146,37 @@ ExecuteRepairConfig(ServerMap) {
                             if (FDir != "" && !DirExist(FDir)) {
                                 DirCreate(FDir)
                             }
+                            ; [F1] WriteFileAtomic 内部已对只读目标做防御
                             WriteFileAtomic(FinalPath, "")
+                            ; [B5 对称] 空文件占位同样按配置设置只读（与 ApplyPatchBranch 的 B5 对齐）
+                            if (SafeBool(SafeGet(Act, "readonly", false))) {
+                                SetFileReadOnly(FinalPath, true)
+                            }
                             FixedCount++
                         }
                     } else {
                         if (ActMd5 != "" && GetLocalTargetMd5Cached(FinalPath) == ActMd5) {
                             SkippedCount++
                             SetStatusBarText("文件 [" . Act["file_name"] . "] 已与官方版本一致，跳过替换。")
+                            ; [D3] 已是官方版本但可能缺只读属性，按配置补设
+                            if (SafeBool(SafeGet(Act, "readonly", false))) {
+                                SetFileReadOnly(FinalPath, true)
+                            }
                         } else {
                             LocalCacheFile := GetRepairCachePath(Act)
                             if FileExist(LocalCacheFile) {
                                 if (FDir != "" && !DirExist(FDir)) {
                                     DirCreate(FDir)
                                 }
+                                ; [D2] 覆盖前清除目标只读（目标可能是被汉化设为只读的文件）
+                                if (FileExist(FinalPath)) {
+                                    ClearFileReadOnly(FinalPath)
+                                }
                                 FileCopy(LocalCacheFile, FinalPath, 1)
+                                ; [D2] 按配置设置只读属性
+                                if (SafeBool(SafeGet(Act, "readonly", false))) {
+                                    SetFileReadOnly(FinalPath, true)
+                                }
                                 FixedCount++
                             } else {
                                 throw Error("未找到本地缓存文件: " . Act["file_name"])
@@ -4083,9 +4220,8 @@ ExecuteRepairConfig(ServerMap) {
                         Parsed := JSON.parse(FileRead(TestManifest, "UTF-8"))
                         if (Type(Parsed) == "Map" && Parsed.Has("install_path")) {
                             if (StrLower(PathUtil.Normalize(Parsed["install_path"])) == StrLower(NormalizedInstallPath)) {
-                                try {
-                                    DirDelete(A_LoopFileFullPath, 1)
-                                }
+                                ; [E2] 强制删除（递归清只读），避免只读备份残留
+                                ForceDeleteDirectory(A_LoopFileFullPath)
                             }
                         }
                     }
@@ -4300,9 +4436,11 @@ SortActionDeltaArray(Arr) {
 }
 
 ; ==============================================================================
-; 增量基线预检：逐 replace 动作读取目标文件 MD5（结果写入 g_DeltaTargetCheckCache），
+; 增量基线预检（FIX-A）：仅对配置了 delta_patch_info 的 replace 动作做基线校验，
+; 目标文件 MD5 计入 g_DeltaTargetCheckCache 供后续链路复用（未覆盖的调用点现算回填）。
 ; 分类判定：文件不存在 / 已是当前产物 / 命中已知基线 → 正常（静默）；
-; 无任何已知来源可解释 → 异常，返回异常数组（触发 MsgId 1006 知情选择）
+; 无任何已知来源可解释 → 异常，返回异常数组（触发 MsgId 1006 知情选择）。
+; 未配置增量的动作无论本机状态如何均走全量覆盖，不弹窗（消除官方原版文件误报）。
 ; ==============================================================================
 PrecheckPatchBranch(ActionsArray) {
     global g_DeltaTargetCheckCache, g_CurrentServer, g_InstallPath
@@ -4314,6 +4452,11 @@ PrecheckPatchBranch(ActionsArray) {
             continue
         }
         if (SafeString(SafeGet(Act, "type", "add")) != "replace") {
+            continue
+        }
+        ; [FIX-A] 守卫：未配置增量候选的动作一律跳过基线校验
+        DeltaCandidates := SafeGet(Act, "delta_patch_info", [])
+        if (Type(DeltaCandidates) != "Array" || DeltaCandidates.Length == 0) {
             continue
         }
         TargetMd5 := StrLower(SafeString(SafeGet(Act, "file_md5", "")))
