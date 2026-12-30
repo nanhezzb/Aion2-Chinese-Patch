@@ -12,7 +12,7 @@
 ;@Ahk2Exe-SetVersion 2.3.4.0
 ;@Ahk2Exe-SetCopyright Copyright © 2026
 ;@Ahk2Exe-SetMainIcon .\AutoHotkey\icon.ico
-;@Ahk2Exe-AddResource .\AutoHotkey\app.png, APP_PNG
+; ;@Ahk2Exe-AddResource .\AutoHotkey\app.png, APP_PNG
 ;@Ahk2Exe-AddResource .\AutoHotkey\steam.png, STEAM_PNG
 ;@Ahk2Exe-AddResource .\AutoHotkey\steamdis.png, STEAM_DIS_PNG
 ;@Ahk2Exe-AddResource .\AutoHotkey\purple.png, PURPLE_PNG
@@ -189,7 +189,7 @@ global BtnUpdate := MainGui.Add("Button", "x14 y423 w100 h30 +Hidden", "更新�
 global BtnChinese := MainGui.Add("Button", "x14 y423 w100 h30", "一键汉化")
 global BtnRestore := MainGui.Add("Button", "x127 y423 w90 h30", "撤销汉化")
 global BtnRepair := MainGui.Add("Button", "x230 y423 w75 h30", "修复环境")
-AddTooltip(BtnRepair, "清理已知各种汉化补丁文件，恢复游戏默认的语言文件，等同于小范围的“验证游戏文件的完整性 / 检查文件”。", 5000)
+AddTooltip(BtnRepair, "清理已知各种汉化补丁文件，恢复游戏默认的语言文件，等同于小范围的“验证游戏文件的完整性 / 检查文件”。", 6000)
 global PicRefreshStatus := MainGui.Add("Picture", "x322 y426 w24 h24 BackgroundTrans", GetImageResourceHandle(".\AutoHotkey\refreshdis.png"))
 AddTooltip(PicRefreshStatus, "检测本地补丁是否失效，刷新界面控件和补丁状态。")
 g_CursorHwndMap[PicRefreshStatus.Hwnd] := true
@@ -2733,6 +2733,10 @@ RefreshUi() {
     SetPicControlBitmap(PicRefreshStatus, RefreshImg)
     if (TabCtrl.Value != 1) {
         TextTipInfo.Opt("+Hidden")
+        try {
+            Picdiag.Redraw()
+            WinRedraw("ahk_id " MainGui.Hwnd)
+        }
         return
     }
     try {
